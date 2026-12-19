@@ -155,6 +155,10 @@ cat > "$APP/Info.plist" <<PLIST
 <key>CFBundleName</key><string>Pokemon Fulldex</string>
 <key>CFBundleDisplayName</key><string>Pokemon Fulldex</string>
 <key>CFBundleIdentifier</key><string>io.github.mamesj.pokemonds</string>
+<key>CFBundleURLTypes</key><array><dict>
+<key>CFBundleURLName</key><string>io.github.mamesj.pokemonds.game</string>
+<key>CFBundleURLSchemes</key><array><string>fulldex</string></array>
+</dict></array>
 <key>CFBundleExecutable</key><string>pokemon-ds-wide</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>

@@ -323,8 +323,8 @@ inline GlassFocus& Focus() { static GlassFocus f; return f; }
 inline std::function<std::string(const Game&)>& PlatformEntryLabel() { static std::function<std::string(const Game&)> f; return f; }
 // Whether the launcher itself is in Steam ("IN STEAM") or not, for the settings row.
 inline std::function<std::string()>& PlatformLauncherState() { static std::function<std::string()> f; return f; }
-#if defined(__ANDROID__) || (!defined(SSR_PHONE) && !defined(__SWITCH__))
-inline int PopupBase() { return 8; } // (Android's phone home, or the desktop's Steam/Desktop entry)
+#if defined(__ANDROID__) || defined(SSR_IOS) || (!defined(SSR_PHONE) && !defined(__SWITCH__))
+inline int PopupBase() { return 8; } // (phone shortcut or the desktop's Steam/Desktop entry)
 #else
 inline int PopupBase() { return 7; }
 #endif
@@ -352,7 +352,9 @@ inline std::string PopupLabel(const Game& g, int i)
 #endif
     if (i == 7)
     {
-#if defined(__ANDROID__)
+#if defined(SSR_IOS)
+        return "Copy Game Link";
+#elif defined(__ANDROID__)
         return n[7];
 #elif !defined(SSR_PHONE) && !defined(__SWITCH__)
         if (PlatformEntryLabel()) return PlatformEntryLabel()(g);

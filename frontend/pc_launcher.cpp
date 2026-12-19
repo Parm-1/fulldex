@@ -63,6 +63,7 @@
 #include "ssr_os.h"
 #ifdef SSR_IOS
 #include "ios_orient.h"
+#include "ios_game_link.h"
 #endif
 #include "mobile_orientation.h"
 #ifdef SSR_IOS
@@ -921,6 +922,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
     // so that the keyboard and controllers work without a click first.
     SDL_RaiseWindow(window);
 #ifdef SSR_IOS
+    SDL_EventState(SDL_DROPFILE, SDL_ENABLE);
     // The window exists now: ask iOS to turn, in case the device was already sideways.
     IosOrientLauncher();
 #endif
@@ -1292,6 +1294,9 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
     int held = 0, heldDir = 0;
     Uint32 lastScan = SDL_GetTicks();
     bool quit = false, appBackgrounded = false;
+#ifdef SSR_IOS
+    std::string pendingGameLink;
+#endif
     // The settings page (Launcher::SettingsPage): H, F1 or a controller's Y; Esc or B back.
     // (Touch: a finger pressed at downY, dragged far enough to scroll the page.)
     int downY = 0, downScroll = 0;
@@ -1873,6 +1878,15 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     if (item == 3) JavaStringArg("threeDsImport", N3ds::IdOf(g));
                     else if (g.built || JavaBoolStringArg("threeDsBuilt", N3ds::IdOf(g))) {} // (Game Code Built: nothing to do)
                     else JavaStringArg("threeDsBuild", N3ds::IdOf(g));
+                    return;
+                }
+#endif
+#ifdef SSR_IOS
+                if (item == 7 && valid)
+                {
+                    const std::string url = IosGameLink::CopyUrl(games[selected], fo.roms);
+                    note = SDL_SetClipboardText(url.c_str()) == 0 ? "GAME LINK COPIED" : "COULD NOT COPY GAME LINK";
+                    noteKeep = true;
                     return;
                 }
 #endif
@@ -2460,6 +2474,17 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         bool any = SDL_WaitEventTimeout(&e, inputWait);
         while (any)
         {
+#ifdef SSR_IOS
+            // UIKit can deliver the URL before the foreground event. Keep only the
+            // latest link, never a list index (the library can be re-sorted on resume).
+            if (e.type == SDL_DROPFILE && e.drop.file && IosGameLink::IsLink(e.drop.file))
+            {
+                pendingGameLink.assign(e.drop.file, std::min(std::strlen(e.drop.file), IosGameLink::maxLength + 1));
+                SDL_free(e.drop.file);
+                any = SDL_PollEvent(&e);
+                continue;
+            }
+#endif
             const bool rawMenu = modalMenuOpen();
             hadModalMenu |= rawMenu;
             int menuAction = -1;
@@ -3411,6 +3436,23 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             any = SDL_PollEvent(&e);
         }
         if (quit) break;
+#ifdef SSR_IOS
+        if (!appBackgrounded && !pendingGameLink.empty())
+        {
+            const int target = IosGameLink::Resolve(pendingGameLink, games, fo.roms);
+            pendingGameLink.clear();
+            if (guide || modalMenuOpen() || Launcher::Focus().popup >= 0 || Launcher::Focus().page >= 0)
+                note = "RETURN TO THE GAME LIST AND TRY THE LINK AGAIN";
+            else if (target < 0)
+                note = "GAME LINK NOT FOUND OR AMBIGUOUS: COPY IT AGAIN";
+            else
+            {
+                selected = target;
+                launchSelected(); // (the same save checks and backup as Play)
+                if (quit) break;
+            }
+        }
+#endif
 #ifdef SSR_UPDATER
         // The update check and install (on threads of their own): shown on CHECK FOR UPDATES, a
         // new version said under the list too, and the list closed for the new program to start.
@@ -4129,6 +4171,10 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             break;
         }
     }
+#ifdef SSR_IOS
+    // Do not interrupt a running game or queue a switch for when it quits.
+    SDL_EventState(SDL_DROPFILE, SDL_DISABLE);
+#endif
     if(libraryDisplay)libraryDisplay->Stop();
     lastTab = tab;
     SetConfigValues(fo.cfg, {{"launcher_tab2", std::to_string(tab)}});
