@@ -1,0 +1,44 @@
+name: PR 1 iPad device build
+on:
+  push:
+    branches: [build/ios-pr1-c5eba006]
+permissions:
+  contents: read
+jobs:
+  device:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      SOURCE_DATE_EPOCH: "1797679785"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Build the DS interpreter for arm64 iPhoneOS
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          python -m pip install cmake==3.31.10 ninja==1.13.0 Pillow==12.0.0
+          python tools/ios/layout_tables.py inputs/tables
+          (cd inputs/tables && shasum -a 256 -c ../../tools/ios/layout_tables.sha256)
+          SSR_IOS_TARGET=device tools/ios/build_all.sh inputs/tables "" "$PWD/docs/fulldex-icon.png"
+          cd build-ios-dist
+          shasum -a 256 -c SHA256SUMS.txt
+          unzip -q pokemon-ds-wide-ios.ipa
+          app="Payload/Pokemon Fulldex.app"
+          codesign --verify --strict --verbose=2 "$app"
+          test "$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$app/Info.plist")" = fulldex
+          test "$(plutil -extract UIDeviceFamily.1 raw "$app/Info.plist")" = 2
+          xcrun vtool -show-build "$app/pokemon-ds-wide"
+          otool -L "$app/pokemon-ds-wide"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: FullDex-PR1-iPhoneOS
+          path: |
+            build-ios-dist/pokemon-ds-wide-ios.ipa
+            build-ios-dist/SHA256SUMS.txt
+          if-no-files-found: error
