@@ -25,4 +25,34 @@ the Files app. A game's menu > Manage Saves shows its save, backups and save sta
 Speed: iOS lets no app make code as it runs, so an iPhone 13 or newer is the
 most likely to keep up. The 3D world starts at 720P (Graphics > 3D Resolution).
 
+A HOME SCREEN ICON FOR ONE GAME
+
+In the game list, open the game's menu and tap Copy Game Link. Keep that
+link as text in your shortcut. It points to this copy of the game, including
+its folder within the library. If you move or rename the ROM, copy it again.
+
+FullDex installed on its own:
+  1. In Apple Shortcuts, make a new shortcut. Add URL and paste the game link.
+  2. Add Open URLs. Run it once to check that it opens the right game.
+  3. Share > Add to Home Screen. Pick a name and an icon.
+
+FullDex inside LiveContainer:
+  1. In Shortcuts, add Text and paste the game link. Add Base64 Encode,
+     set to Encode with Line Breaks set to None.
+  2. In LiveContainer, choose the right data container, then hold FullDex >
+     Add to Home Screen > Copy Launch URL. Keep the whole URL.
+  3. Back in Shortcuts, add a second Text action. Paste the launch URL,
+     append &open-url= and insert the Base64 Encoded variable immediately
+     after the equals sign. No spaces or line breaks.
+  4. Add LiveContainer's Launch App action. Set Launch URL to the second
+     Text result. Run it, then Share > Add to Home Screen. Duplicate the
+     shortcut for another game and replace only the first Text and the icon.
+
+You can also type a short link for a unique game. For English HeartGold,
+fulldex://play?game=heartgold and fulldex://play?game=IPKE both work.
+For SoulSilver use IPGE, for Platinum CPUE. If a code matches more than one
+copy, use Copy Game Link. A missing or ambiguous game stays in the launcher.
+Links work at startup or from the game list. Close any dialogs first. To
+switch games, save and quit the running game before opening the next link.
+
 Help, bugs and updates: https://github.com/mamesj/fulldex
