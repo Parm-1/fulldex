@@ -27,3 +27,21 @@ inline Entries Games(const std::vector<Launcher::Game>& games, const std::string
 std::string Dictionary(const Entries& games);
 bool Publish(const std::string& documents, const std::string& json);
 }
+
+namespace IosShortcuts
+{
+// An empty result means a guest whose launch target cannot be established.
+std::string CopyTarget(const std::string& link, const char* host, const char* home, const char* bundle);
+std::string CopyTarget(const std::string& link);
+
+// Cold intents can arrive before SDL is initialized. Only the launcher thread
+// consumes requests. Leaving the list closes the gate for the entire game.
+struct LauncherSession
+{
+    LauncherSession();
+    ~LauncherSession();
+    LauncherSession(const LauncherSession&) = delete;
+    LauncherSession& operator=(const LauncherSession&) = delete;
+    void collect(std::string& pending);
+};
+}

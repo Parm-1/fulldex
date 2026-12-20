@@ -1,6 +1,7 @@
 // Foundation CLI test. Exercise the same JSON and file writer as the iPad guest.
 #import <Foundation/Foundation.h>
 #include "ios_shortcuts.h"
+#include "ios_intent_bridge.h"
 #include <cassert>
 #include <set>
 
@@ -61,5 +62,58 @@ int main(int argc, char **argv)
         assert(IosShortcuts::Publish(argv[1], json));
         assert([[NSData dataWithContentsOfFile:path] isEqualToData:raw]);
         puts("FullDex catalog writer and exact game link round trip passed");
+        const auto exact = IosGameLink::CopyUrl(one, root);
+        assert(IosShortcuts::CopyTarget(exact, nullptr, argv[1], nullptr) == exact);
+        NSString *host = [NSString stringWithUTF8String:argv[1]];
+        NSFileManager *fm = NSFileManager.defaultManager;
+        for (NSString *base in @[@"Documents", @"Group/LiveContainer"])
+        {
+            NSString *dir = [host stringByAppendingPathComponent:base];
+            NSString *app = [dir stringByAppendingPathComponent:@"Applications/Game & #1.app"];
+            NSString *home = [dir stringByAppendingPathComponent:@"Data/Application/Other + É"];
+            for (NSString *folder in @[app, home])
+                assert([fm createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:nil]);
+            NSString *metadata = [app stringByAppendingPathComponent:@"LCAppInfo.plist"];
+            NSDictionary *info = @{@"LCDataUUID": @"NOT-ACTIVE"};
+            assert([info writeToFile:metadata atomically:YES]);
+            auto copy = [&](NSString *active) {
+                return IosShortcuts::CopyTarget(exact, argv[1], active.fileSystemRepresentation, app.fileSystemRepresentation);
+            };
+            assert(copy(host).empty());
+            auto full = copy(home);
+            assert(full.find("livecontainer://livecontainer-launch?") == 0);
+            NSURLComponents *parts = [NSURLComponents componentsWithString:[NSString stringWithUTF8String:full.c_str()]];
+            NSMutableDictionary *fields = [NSMutableDictionary dictionary];
+            for (NSURLQueryItem *item in parts.queryItems) fields[item.name] = item.value;
+            assert(parts.queryItems.count == 3);
+            assert([fields[@"bundle-name"] isEqual:app.lastPathComponent]);
+            assert([fields[@"container-folder-name"] isEqual:home.lastPathComponent]);
+            NSData *nested = [[NSData alloc] initWithBase64EncodedString:fields[@"open-url"] options:0];
+            assert(nested && std::string(static_cast<const char*>(nested.bytes),nested.length) == exact);
+            assert([fm removeItemAtPath:metadata error:nil]);
+            assert(copy(home).empty());
+        }
+        assert(!FullDexRequestGame("fulldex://play?game=IPKE"));
+        assert(FullDexRequestGame(exact.c_str())); // before launcher startup
+        std::string pending;
+        {
+            IosShortcuts::LauncherSession session;
+            assert(!FullDexRequestGame(exact.c_str()));
+            session.collect(pending);
+            assert(pending == exact);
+            pending.clear();
+            assert(FullDexRequestGame(exact.c_str()));
+            session.collect(pending);
+            assert(pending == exact);
+            assert(FullDexRequestGame(exact.c_str())); // racing a manual launch
+        }
+        assert(!FullDexRequestGame(exact.c_str())); // gameplay
+        {
+            IosShortcuts::LauncherSession session;
+            pending.clear();
+            session.collect(pending);
+            assert(pending.empty());
+        }
+        puts("Native cold/warm delivery, gameplay guard and both LiveContainer roots passed");
     }
 }

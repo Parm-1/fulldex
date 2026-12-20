@@ -1304,6 +1304,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
     Uint32 lastScan = SDL_GetTicks();
     bool quit = false, appBackgrounded = false;
 #ifdef SSR_IOS
+    IosShortcuts::LauncherSession intentSession;
     std::string pendingGameLink;
 #endif
     // The settings page (Launcher::SettingsPage): H, F1 or a controller's Y; Esc or B back.
@@ -1900,8 +1901,10 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 }
                 if (item == 7 && valid)
                 {
-                    const std::string url = IosGameLink::CopyUrl(games[selected], fo.roms);
-                    note = SDL_SetClipboardText(url.c_str()) == 0 ? "GAME LINK COPIED" : "COULD NOT COPY GAME LINK";
+                    const auto url = IosShortcuts::CopyTarget(IosGameLink::CopyUrl(games[selected], fo.roms));
+                    if (url.empty()) note = "COULD NOT IDENTIFY LIVECONTAINER DATA FOLDER";
+                    else if (SDL_SetClipboardText(url.c_str()) != 0) note = "COULD NOT COPY GAME LINK";
+                    else note = IosGameLink::IsLink(url) ? "GAME LINK COPIED" : "LIVECONTAINER LINK COPIED";
                     noteKeep = true;
                     return;
                 }
@@ -3453,6 +3456,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         }
         if (quit) break;
 #ifdef SSR_IOS
+        if (!appBackgrounded) intentSession.collect(pendingGameLink);
         if (!appBackgrounded && !pendingGameLink.empty())
         {
             const int target = IosGameLink::Resolve(pendingGameLink, games, fo.roms);
