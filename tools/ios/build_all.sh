@@ -228,11 +228,11 @@ mkdir -p "$DIST/Payload"
 cp -R "$APP" "$DIST/Payload/"
 (cd "$DIST" && zip -qry "$IPA" Payload)
 rm -rf "$DIST/Payload"
-# Only the program, its tables, licence, icons and Info.plist: never a ROM, save or game code.
+# Include Xcode's App Shortcut phrase metadata and Swift runtime alongside the game-free payload.
 SSR_SRC="$HERE" python3 - "$IPA" <<'PY'
 import re, sys, zipfile
 regional_codes = '|'.join(p['code'] for p in __import__('json').loads(__import__('pathlib').Path(__import__('os').environ['SSR_SRC'], 'tools/regions/profiles.json').read_text())['profiles'] if p['kind']=='functions')
-ok = re.compile(r'^Payload/(Pokemon Fulldex\.app/(Metadata\.appintents/(?:version\.json|extract\.actionsdata)?|Frameworks/(?:libswift[A-Za-z0-9_]+\.dylib)?|pokemon-ds-wide|Info\.plist|LICENSE\.txt|LICENSE-mGBA\.txt|LICENSE-Noto\.txt|FONT-LICENSES\.txt|AppIcon[0-9.x@~a-z]+\.png|_CodeSignature/(CodeResources)?|data/|data/funcs/|data/funcs/(?:IREO|IRDO|IRBO|IRAO|CPUE|ADAE|APAE|ADAS|APAF|APAS|APAD|ADAD|ADAI|IRAS|CPUS|IREF|IRDF|CPUF|IRBF|IRAF|IRBS|IRES|IRDS|' + regional_codes + r')\.txt)?)?$')
+ok = re.compile(r'^Payload/(Pokemon Fulldex\.app/(Metadata\.appintents/(?:version\.json|extract\.actionsdata|root\.ssu\.yaml|nlu/(?:[0-9a-f]{32}\.version|nlu\.lzfse)?)?|Frameworks/(?:libswift[A-Za-z0-9_]+\.dylib)?|pokemon-ds-wide|Info\.plist|LICENSE\.txt|LICENSE-mGBA\.txt|LICENSE-Noto\.txt|FONT-LICENSES\.txt|AppIcon[0-9.x@~a-z]+\.png|_CodeSignature/(CodeResources)?|data/|data/funcs/|data/funcs/(?:IREO|IRDO|IRBO|IRAO|CPUE|ADAE|APAE|ADAS|APAF|APAS|APAD|ADAD|ADAI|IRAS|CPUS|IREF|IRDF|CPUF|IRBF|IRAF|IRBS|IRES|IRDS|' + regional_codes + r')\.txt)?)?$')
 names = zipfile.ZipFile(sys.argv[1]).namelist()
 bad = [n for n in names if not ok.match(n)]
 if bad: sys.exit('unexpected files in the iOS download: %s' % bad)
