@@ -1,0 +1,33 @@
+name: FullDex Picker companion
+on:
+  push:
+    branches: [build/ios-shortcuts-picker]
+    paths:
+      - 'tools/ios/Picker/**'
+      - '.github/workflows/picker.yml'
+      - 'frontend/ios_shortcuts.*'
+      - 'tests/test_ios_shortcuts.mm'
+permissions:
+  contents: read
+jobs:
+  picker:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Test the guest catalog with the Shortcuts consumer and build for iPad
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          clang++ -std=c++17 -DSSR_IOS -Ifrontend tests/test_ios_shortcuts.mm frontend/ios_shortcuts.mm -framework Foundation -o "$RUNNER_TEMP/catalog"
+          "$RUNNER_TEMP/catalog" "$RUNNER_TEMP"
+          bash tools/ios/Picker/build.sh "$RUNNER_TEMP/FullDex Shortcuts/FullDex-Games.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: FullDex-Picker-iPhoneOS
+          path: |
+            build-picker/FullDex-Picker.ipa
+            build-picker/SHA256SUMS.txt
+          if-no-files-found: error
