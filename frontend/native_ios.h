@@ -112,7 +112,7 @@ inline std::string Lib(const std::string& appDir, const Launcher::Game& g)
     if (g.platform != Launcher::DS || g.code.size() != 4) return "";
 #if defined(SSR_ANDROID_NATIVE_DS) && defined(SSR_ANDROID_NATIVE_BW)
     if (g.code.compare(0, 3, "IRB") && g.code.compare(0, 3, "IRA") && !Ntr(g.code)) return "";
-#elif defined(SSR_ANDROID_NATIVE_DS)
+#elif defined(SSR_ANDROID_NATIVE_DS) || defined(SSR_IOS_NTR_ONLY)
     if (!Ntr(g.code)) return "";   // (Black and White: eidos's host not in this FullDex for Android)
 #elif defined(SSR_IOS_NATIVE_DS)
     if (g.code.compare(0, 3, "IRB") && g.code.compare(0, 3, "IRA") && !Ntr(g.code)) return "";
@@ -214,7 +214,7 @@ inline bool Play(const std::string& appDir, const std::string& lib, const Launch
 #if defined(SSR_IOS_NATIVE_DS) || defined(SSR_ANDROID_NATIVE_DS)
     if (Ntr(g.code)) return PlayNtr(dir, lib, g, save, lang);
 #endif
-#if defined(SSR_ANDROID_NATIVE_DS) && !defined(SSR_ANDROID_NATIVE_BW)
+#if (defined(SSR_ANDROID_NATIVE_DS) && !defined(SSR_ANDROID_NATIVE_BW)) || defined(SSR_IOS_NTR_ONLY)
     return false;   // (Black and White: eidos's host is not in this FullDex for Android)
 #else
 #ifdef SSR_MAC_NATIVE_DS

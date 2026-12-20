@@ -523,6 +523,12 @@ elseif(APPLE)
         # (SSR_IOS_DS_KIT, unpacked: Black and White); each game's own code comes from the player's PC
         # (Put On My iPhone) as a framework of the app.
         set(SSR_IOS_DS_KIT "" CACHE PATH "The unpacked native DS kit (ios-native-ds-kit), empty for none")
+        option(SSR_IOS_NTR_ONLY "Load native NTR frameworks without the Black and White host" OFF)
+        if(SSR_IOS_NTR_ONLY)
+            target_compile_definitions(ssrecomp PRIVATE SSR_IOS_NATIVE_DS=1 SSR_IOS_NTR_ONLY=1)
+            target_link_libraries(ssrecomp PRIVATE "-Wl,-force_load,$<TARGET_FILE:SDL2-static>"
+                "-Wl,-exported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/tools/ios/ntr_exports.txt")
+        endif()
         if(SSR_IOS_DS_KIT)
             set(SSR_IOS_DS_FRONTEND "${CMAKE_CURRENT_SOURCE_DIR}/frontend" CACHE PATH "" FORCE)
             add_subdirectory("${SSR_IOS_DS_KIT}" "${CMAKE_BINARY_DIR}/ios-native-ds")

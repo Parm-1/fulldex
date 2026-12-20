@@ -2,6 +2,7 @@
 name: Native portability
 on:
   push:
+    branches-ignore: [build/ios-hg-links]
   pull_request:
   workflow_dispatch:
 permissions:

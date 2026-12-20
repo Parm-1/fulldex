@@ -1,0 +1,54 @@
+name: FullDex native and LiveContainer links
+on:
+  push:
+    branches: [build/ios-hg-links]
+    paths-ignore:
+      - 'tools/ios/Picker/**'
+      - '.github/workflows/picker.yml'
+      - 'docs/**'
+permissions:
+  contents: read
+jobs:
+  device:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      SOURCE_DATE_EPOCH: "1797729089"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Build FullDex for arm64 iPhoneOS
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          python -m pip install cmake==3.31.10 ninja==1.13.0 Pillow==12.0.0
+          python -I -m unittest discover -s tests -p test_ios_game_link.py -v
+          clang++ -std=c++17 -DSSR_IOS -Ifrontend tests/test_ios_shortcuts.mm frontend/ios_shortcuts.mm -framework Foundation -o "$RUNNER_TEMP/catalog"
+          "$RUNNER_TEMP/catalog" "$RUNNER_TEMP"
+          xcrun swiftc tools/ios/Native/{Catalog,Verify}.swift -o "$RUNNER_TEMP/verify-native"
+          "$RUNNER_TEMP/verify-native" "$RUNNER_TEMP/FullDex Shortcuts/FullDex-Games.json"
+          xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios14.0 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -import-objc-header frontend/ios_intent_bridge.h tools/ios/Native/{Catalog,PlayGame}.swift
+          python tools/ios/layout_tables.py inputs/tables
+          (cd inputs/tables && shasum -a 256 -c ../../tools/ios/layout_tables.sha256)
+          SSR_IOS_TARGET=device tools/ios/build_all.sh inputs/tables "" "$PWD/docs/fulldex-icon.png"
+          cd build-ios-dist
+          shasum -a 256 -c SHA256SUMS.txt
+          unzip -q pokemon-ds-wide-ios.ipa
+          app="Payload/Pokemon Fulldex.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          test "$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$app/Info.plist")" = fulldex
+          test "$(plutil -extract UIDeviceFamily.1 raw "$app/Info.plist")" = 2
+          xcrun vtool -show-build "$app/pokemon-ds-wide"
+          otool -L "$app/pokemon-ds-wide"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: FullDex-NTR-Links
+          path: |
+            build-ios-dist/pokemon-ds-wide-ios.ipa
+            build-ios-dist/SHA256SUMS.txt
+          if-no-files-found: error
