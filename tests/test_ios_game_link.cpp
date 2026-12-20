@@ -22,6 +22,9 @@ int main()
     assert(Launcher::PopupLabel(hg, 7) == "Copy Game Link");
     assert(Launcher::PopupItem(4) == 10 && Launcher::PopupLabel(hg, 10) == "Copy Shortcuts List");
     assert(Launcher::PopupItem(8) == 6);
+    const float u = Launcher::PopupScale(1.f, 410);
+    assert(28*u + 16*u + 9*44*u + 8*4*u <= 410); // short iPad window
+    assert(Launcher::PopupScale(1.f, 700) == 1.f);
     assert(!IsLink("/Inbox/game.gba"));
     assert(!IsLink("file:///roms/fulldex:"));
     assert(IsLink("FULLDEX:"));

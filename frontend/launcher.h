@@ -334,6 +334,14 @@ inline int PopupBase() { return 7; }
 // set as the menu is drawn, for the game it is drawn for.)
 inline bool& Popup3ds() { static bool b = false; return b; }
 inline int PopupCount() { return PopupBase() + (Popup3ds() ? 2 : 0); }
+#ifdef SSR_IOS
+// Reserve the top margin and one matching bottom margin even when the
+// iPad window is almost square. Drawing and hit testing use the same rows.
+inline float PopupScale(float unit, int height)
+{
+    return std::min(unit, height / (48.f * PopupCount() + 12.f + 56.f));
+}
+#endif
 // The game's menu in the order shown: Play, Manage Saves, Add To Home, Rename, Change Picture, Add To
 // Tab, Remove Game (row -> what it is, PopupLabel's numbers).
 inline int PopupItem(int row)
@@ -8020,6 +8028,9 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             const Game& g = games[mg];
 #ifdef _WIN32 // (SSR_N3DS_PC is set by n3ds.h, after this)
             Popup3ds() = g.platform == N3DS && !g.comingSoon;
+#endif
+#ifdef SSR_IOS
+            const float u = PopupScale(GU(c), c.h);
 #endif
             const int n = PopupCount(), rowH = (int)(44 * u), rg = (int)(4 * u), pad = (int)(8 * u), pw = (int)(250 * u);
             const int ph = n * rowH + (n - 1) * rg + 2 * pad;
