@@ -2495,6 +2495,11 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 }
                 // (Play (Emulator): played as Play is, but in the emulator this once, not its native build)
 #ifdef SSR_IOS
+                if (item == 0 && valid && Launcher::PopupNativeBuilt())
+                {
+                    launchSelected(LinkMode::Native);
+                    return;
+                }
                 if (item == 13 && valid) { launchSelected(LinkMode::Emulator); return; }
 #else
                 if (item == 13 && valid) Launcher::PlayWithEmulatorOnce() = true;
@@ -2759,14 +2764,14 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             Launcher::HubMode() = 0; G.page = -1; G.side = -1; G.banner = 0; G.pact = -1;
             selected = idx; follow = true;
 #ifdef SSR_IOS
-            if (q == "#replay")
-            {
-                launchSelected(std::exchange(retryMode, LinkMode::Automatic));
-                return;
-            }
-#endif
+            // A save state is an emulator action. Do not depend on the last
+            // popup's native availability for a programmatic save request.
+            launchSelected(q == "#replay" ? std::exchange(retryMode, LinkMode::Automatic)
+                                           : LinkMode::Emulator);
+#else
             G.popup = 0; // (Play, as the game's menu does it)
             choose();
+#endif
             if (!quit) Launcher::PlayState().clear(); // (not started: no state left over for the next game)
         }
     };
@@ -4177,6 +4182,8 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             pendingGameLink.clear();
             if (guide || modalMenuOpen() || Launcher::Focus().popup >= 0 || Launcher::Focus().page >= 0)
                 note = "RETURN TO THE GAME LIST AND TRY THE LINK AGAIN";
+            else if (target == IosGameLink::unsupportedMode)
+                note = "NATIVE AND EMULATOR MODES ARE FOR DS GAMES ONLY";
             else if (target < 0)
                 note = "GAME LINK NOT FOUND OR AMBIGUOUS: COPY IT AGAIN";
             else

@@ -43,7 +43,7 @@ int main()
     assert(Resolve("fulldex://play?game=heartgold&mode=native", games, root, &mode) == 1 && mode == Mode::Native);
     for (auto bad : {"&mode=", "&mode=other", "&mode=emulator&mode=native", "&mode=native&path=a"})
         assert(Resolve(link + bad, games, root, &mode) < 0 && mode == Mode::Automatic);
-    assert(Resolve(CopyUrl(gba, root, Mode::Native), games, root, &mode) == -1);
+    assert(Resolve(CopyUrl(gba, root, Mode::Native), games, root, &mode) == unsupportedMode);
     Game hack = hg;
     hack.hack = true;
     hack.rom = root + "/Hacks/Heart Gold #1.nds";
