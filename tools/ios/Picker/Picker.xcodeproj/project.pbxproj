@@ -90,12 +90,15 @@
         100000000000000000000013 = {
             isa = XCBuildConfiguration;
             buildSettings = {
+                ALWAYS_SEARCH_USER_PATHS = NO;
                 CODE_SIGNING_ALLOWED = NO;
                 CURRENT_PROJECT_VERSION = 1;
                 GENERATE_INFOPLIST_FILE = YES;
                 INFOPLIST_KEY_CFBundleDisplayName = "FullDex Picker";
                 INFOPLIST_KEY_UILaunchScreen_Generation = YES;
                 INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+                INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+                INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
                 LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
                 MARKETING_VERSION = 0.1;
                 PRODUCT_BUNDLE_IDENTIFIER = "io.github.parm-1.fulldexpicker";

@@ -38,6 +38,8 @@ struct SetupView: View {
                     }
                 }
                 Section("LiveContainer Launch URL") {
+                    Text("Select a FullDex data container in LiveContainer before copying its launch URL.")
+                        .foregroundStyle(.secondary)
                     TextField("Paste the copied launch URL", text: $draftURL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()

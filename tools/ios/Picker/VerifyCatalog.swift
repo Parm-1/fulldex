@@ -35,8 +35,15 @@ enum VerifyCatalog {
         precondition((try? Catalog.parse(repeatedID)) == nil)
         for badURL in ["https://livecontainer-launch?bundle-name=example", base + "&open-url=abc",
                        base + "&bundle-name=Another.app", base + "&container-folder-name=Other",
-                       "livecontainer://livecontainer-launch?bundle-name=../Guest.app"] {
+                       base.replacingOccurrences(of: "Guest%20A", with: ""),
+                       "livecontainer://livecontainer-launch?bundle-name=../Guest.app&container-folder-name=Guest"] {
             precondition((try? LaunchLink.validated(badURL)) == nil)
+        }
+        do {
+            _ = try LaunchLink.validated("livecontainer://livecontainer-launch?bundle-name=FullDex.app")
+            preconditionFailure("A copied URL without a pinned container must be rejected")
+        } catch PickerError.missingContainer {
+            // The setup UI can explain how to copy the URL with an explicit container.
         }
         let empty = try Catalog.parse(Data("{}".utf8))
         precondition(empty.isEmpty)

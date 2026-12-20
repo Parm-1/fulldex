@@ -7,13 +7,14 @@ struct CatalogGame: Codable, Sendable, Equatable {
 }
 
 enum PickerError: LocalizedError {
-    case invalidCatalog, invalidLaunchURL, noCatalog, noLaunchURL, missingGame, inaccessibleFile
+    case invalidCatalog, invalidLaunchURL, missingContainer, noCatalog, noLaunchURL, missingGame, inaccessibleFile
 
     var errorDescription: String? {
         switch self {
         case .invalidCatalog: "Choose a valid FullDex-Games.json exported by FullDex."
         case .invalidLaunchURL: "Paste the FullDex launch URL copied from LiveContainer."
-        case .noCatalog: "Open FullDex Picker and choose FullDex-Games.json first."
+        case .missingContainer: "Select a data container in LiveContainer, then copy its FullDex launch URL again."
+        case .noCatalog: "Open FullDex Picker and choose the FullDex Shortcuts folder first."
         case .noLaunchURL: "Open FullDex Picker and save the LiveContainer launch URL first."
         case .missingGame: "This game is no longer in the catalog. Choose it again in Shortcuts."
         case .inaccessibleFile: "Choose the FullDex catalog again in Files to refresh the saved list."
@@ -59,9 +60,10 @@ enum LaunchLink {
               parts.password == nil, parts.port == nil, parts.fragment == nil,
               let items = parts.queryItems,
               !items.contains(where: { $0.name == "open-url" }),
-              hasUniqueValue("bundle-name", in: items, required: true),
-              hasUniqueValue("container-folder-name", in: items, required: false)
+              hasUniqueValue("bundle-name", in: items)
         else { throw PickerError.invalidLaunchURL }
+        guard items.contains(where: { $0.name == "container-folder-name" }) else { throw PickerError.missingContainer }
+        guard hasUniqueValue("container-folder-name", in: items) else { throw PickerError.invalidLaunchURL }
         return parts
     }
 
@@ -77,9 +79,8 @@ enum LaunchLink {
         return parts.string!
     }
 
-    private static func hasUniqueValue(_ name: String, in items: [URLQueryItem], required: Bool) -> Bool {
+    private static func hasUniqueValue(_ name: String, in items: [URLQueryItem]) -> Bool {
         let matching = items.filter { $0.name == name }
-        if matching.isEmpty { return !required }
         guard matching.count == 1, let value = matching[0].value else { return false }
         return !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && value != "." && value != ".."

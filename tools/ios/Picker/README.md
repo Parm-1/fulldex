@@ -8,7 +8,9 @@ Shortcuts extensions when signing it.
 1. Start FullDex once so it writes `FullDex Shortcuts/FullDex-Games.json` in
    its Documents folder.
 2. In LiveContainer, select your FullDex data container. Hold FullDex, then use
-   **Add to Home Screen → Copy Launch URL**.
+   **Add to Home Screen → Copy Launch URL**. The URL must include
+   `container-folder-name` so a later change to LiveContainer’s default
+   data container cannot retarget the shortcut.
 3. Open FullDex Picker. Paste the URL and tap **Save Launch URL**. Tap **Choose
    FullDex Shortcuts Folder** and select the folder inside that same guest
    container’s Documents folder. LiveContainer’s **Open Data Folder** shows
