@@ -2,7 +2,7 @@
 name: Native portability
 on:
   push:
-    branches-ignore: [build/ios-hg-release-links]
+    branches-ignore: [build/ios-hg-launch-modes]
   pull_request:
   workflow_dispatch:
 permissions:

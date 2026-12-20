@@ -1,7 +1,7 @@
 name: FullDex native and LiveContainer links
 on:
   push:
-    branches: [build/ios-hg-release-links]
+    branches: [build/ios-hg-launch-modes]
     paths-ignore:
       - 'tools/ios/Picker/**'
       - '.github/workflows/picker.yml'
@@ -49,7 +49,7 @@ jobs:
           otool -L "$app/pokemon-ds-wide"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: FullDex-Release-Links
+          name: FullDex-Launch-Modes
           path: |
             build-ios-dist/pokemon-ds-wide-ios.ipa
             build-ios-dist/SHA256SUMS.txt

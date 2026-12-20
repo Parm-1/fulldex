@@ -122,14 +122,15 @@ NSString *activeFolder(NSString *home, NSString *root, NSDictionary *info)
 bool FullDexRequestGame(const char *url)
 {
     if (!url) return false;
-    const std::string link(url);
+    std::string_view link(url);
+    IosGameLink::TakeMode(link);
     constexpr std::string_view prefix = "fulldex://play?id=";
     if (link.size() != prefix.size() + 16 || link.compare(0, prefix.size(), prefix) ||
         link.find_first_not_of("0123456789abcdef", prefix.size()) != std::string::npos) return false;
     auto& request = slot();
     std::lock_guard<std::mutex> guard(request.lock);
     if (!request.accepting || !request.url.empty()) return false;
-    request.url = link;
+    request.url = url; // Keep the validated mode for the launcher.
     return true;
 }
 

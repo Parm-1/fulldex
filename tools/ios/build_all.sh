@@ -160,9 +160,20 @@ import json, sys
 m = json.load(open(sys.argv[1]))
 a = m['actions']['PlayGameIntent']
 assert a['isDiscoverable'] and a['openAppWhenRun']
-assert a['parameters'][0]['valueType']['entity']['wrapper']['typeName'] == 'FullDexGameEntity'
+parameters = {p['name']: p for p in a['parameters']}
+assert parameters['game']['valueType']['entity']['wrapper']['typeName'] == 'FullDexGameEntity'
+mode = parameters['mode']
+print("Mode metadata", mode, m["enums"], a["actionConfiguration"])
+assert mode['isOptional'] and mode['title']['key'] == 'Mode'
+assert mode['valueType']['linkEnumeration']['wrapper']['identifier'] == 'FullDexLaunchMode'
+choices = next(e['cases'] for e in m['enums'] if e['identifier'] == 'FullDexLaunchMode')
+assert {c['identifier']: c['displayRepresentation']['title']['key'] for c in choices} == {
+    'automatic': 'Automatic', 'native': 'Native', 'emulator': 'Emulator',
+}
+summary = a['actionConfiguration']['actionSummary']['wrapper']['summaryString']
+assert summary['parameterIdentifiers'] == ['game', 'mode']
 assert m['queries']['FullDexGameQuery']['defaultQueryForEntity']
-print('Verified Play Game intent and native picker metadata')
+print('Verified Play Game intent, native picker and launch mode metadata')
 PYMETA
 cp -r "$DATA/funcs" "$APP/data/funcs"
 cp LICENSE "$APP/LICENSE.txt"
