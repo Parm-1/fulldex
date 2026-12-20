@@ -468,7 +468,7 @@ elseif(APPLE)
     target_link_libraries(ssrecomp PRIVATE "-framework Foundation")
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         # The list upright, a game sideways (frontend/ios_orient.mm). UIKit is iOS only.
-        target_sources(ssrecomp PRIVATE frontend/ios_orient.mm frontend/ios_shortcuts.mm)
+        target_sources(ssrecomp PRIVATE frontend/ios_orient.mm frontend/ios_shortcuts.mm frontend/ios_no_intents.cpp)
         set_source_files_properties(frontend/ios_orient.mm frontend/ios_shortcuts.mm PROPERTIES LANGUAGE CXX COMPILE_FLAGS "-x objective-c++")
         target_link_libraries(ssrecomp PRIVATE "-framework UIKit" "-framework GameController" "-framework AVFoundation")
     endif()

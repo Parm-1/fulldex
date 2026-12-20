@@ -27,6 +27,8 @@ for required in ('ios_shortcuts.mm.o', 'pc_launcher.cpp.o', 'main.cpp.o', 'libSD
         raise SystemExit(f'Missing device link input {required}')
 with (build / 'FullDex.rsp').open('w') as f:
     for word in inputs:
+        if word.endswith("/ios_no_intents.cpp.o"):
+            continue  # The app links the real Swift refresh function.
         if word.endswith(('.o', '.a', '.dylib', '.tbd')):
             word = str((build / word).resolve(strict=True))
         print(shlex.quote(word), file=f)

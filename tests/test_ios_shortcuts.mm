@@ -5,6 +5,9 @@
 #include <cassert>
 #include <set>
 
+static int refreshes;
+extern "C" void FullDexRefreshShortcuts(void) { ++refreshes; }
+
 int main(int argc, char **argv)
 {
     @autoreleasepool {
@@ -61,6 +64,8 @@ int main(int argc, char **argv)
         assert([[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil] isEqualToString:@"{}"]);
         assert(IosShortcuts::Publish(argv[1], json));
         assert([[NSData dataWithContentsOfFile:path] isEqualToData:raw]);
+        assert(refreshes == 3);
+        assert(IosShortcuts::Publish(argv[1], json) && refreshes == 3);
         puts("FullDex catalog writer and exact game link round trip passed");
         const auto exact = IosGameLink::CopyUrl(one, root);
         assert(IosShortcuts::CopyTarget(exact, nullptr, argv[1], nullptr) == exact);

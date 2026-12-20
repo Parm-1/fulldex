@@ -1,7 +1,7 @@
 #import <Foundation/Foundation.h>
 #include "ios_shortcuts.h"
 
-extern "C" void FullDexRefreshShortcuts(void) __attribute__((weak_import));
+extern "C" void FullDexRefreshShortcuts(void);
 
 namespace IosShortcuts
 {
@@ -57,7 +57,7 @@ bool Publish(const std::string& documents, const std::string& json)
         if (attrs && ![attrs.fileType isEqualToString:NSFileTypeRegular]) return false;
         if (attrs && attrs.fileSize == data.length && [data isEqualToData:[NSData dataWithContentsOfFile:path]]) return true;
         if (![data writeToFile:path options:NSDataWritingAtomic error:nil]) return false;
-        if (!getenv("LC_HOME_PATH") && FullDexRefreshShortcuts) FullDexRefreshShortcuts();
+        if (!getenv("LC_HOME_PATH")) FullDexRefreshShortcuts();
         return true;
     }
 }
