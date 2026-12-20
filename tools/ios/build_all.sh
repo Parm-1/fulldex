@@ -114,11 +114,33 @@ DIST="$HERE/build-ios-dist"
 APP="$DIST/Pokemon Fulldex.app"
 rm -rf "$DIST"
 mkdir -p "$APP/data"
-# (CMake makes an iOS program a bundle of its own, ssrecomp.app; only the program is taken from it.)
-BIN="$BUILD/ssrecomp"
-[ -f "$BUILD/ssrecomp.app/ssrecomp" ] && BIN="$BUILD/ssrecomp.app/ssrecomp"
-cp "$BIN" "$APP/pokemon-ds-wide"
-strip -x "$APP/pokemon-ds-wide"
+# Keep CMake's actual object/library selection. Xcode owns the final link
+# and extracts App Intents from that same executable, with SDL as main.
+python3 tools/ios/link_inputs.py "$BUILD"
+NATIVE="$HERE/$BUILD/native"
+rm -rf "$NATIVE"
+xcodebuild -project tools/ios/FullDex.xcodeproj -target FullDex -configuration Release \
+    -sdk "$SDK" -arch "$ARCH" SYMROOT="$NATIVE/products" OBJROOT="$NATIVE/objects" \
+    FULLDEX_LINK_INPUTS="$HERE/$BUILD/FullDex.rsp" CODE_SIGNING_ALLOWED=NO build
+PRODUCT="$NATIVE/products/Release-$SDK/FullDex.app"
+cp "$PRODUCT/FullDex" "$APP/pokemon-ds-wide"
+cp -R "$PRODUCT/Metadata.appintents" "$APP/"
+if [ -d "$PRODUCT/Frameworks" ]; then
+    cp -R "$PRODUCT/Frameworks" "$APP/"
+    for lib in "$APP"/Frameworks/*.dylib; do
+        [ -f "$lib" ] || continue
+        codesign --force --sign - --timestamp=none "$lib"
+    done
+fi
+python3 - "$APP/Metadata.appintents/extract.actionsdata" <<'PYMETA'
+import json, sys
+m = json.load(open(sys.argv[1]))
+a = m['actions']['PlayGameIntent']
+assert a['isDiscoverable'] and a['openAppWhenRun']
+assert a['parameters'][0]['valueType']['entity']['wrapper']['typeName'] == 'FullDexGameEntity'
+assert m['queries']['FullDexGameQuery']['defaultQueryForEntity']
+print('Verified Play Game intent and native picker metadata')
+PYMETA
 cp -r "$DATA/funcs" "$APP/data/funcs"
 cp LICENSE "$APP/LICENSE.txt"
 cp LICENSE-Noto.txt "$APP/LICENSE-Noto.txt"
@@ -155,10 +177,14 @@ cat > "$APP/Info.plist" <<PLIST
 <key>CFBundleName</key><string>Pokemon Fulldex</string>
 <key>CFBundleDisplayName</key><string>Pokemon Fulldex</string>
 <key>CFBundleIdentifier</key><string>io.github.mamesj.pokemonds</string>
+<key>CFBundleURLTypes</key><array><dict>
+<key>CFBundleURLName</key><string>io.github.mamesj.pokemonds.game</string>
+<key>CFBundleURLSchemes</key><array><string>fulldex</string></array>
+</dict></array>
 <key>CFBundleExecutable</key><string>pokemon-ds-wide</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>CFBundleSupportedPlatforms</key><array><string>$PLATFORM</string></array>
 <key>MinimumOSVersion</key><string>$MIN_IOS</string>
 <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
@@ -202,11 +228,11 @@ mkdir -p "$DIST/Payload"
 cp -R "$APP" "$DIST/Payload/"
 (cd "$DIST" && zip -qry "$IPA" Payload)
 rm -rf "$DIST/Payload"
-# Only the program, its tables, licence, icons and Info.plist: never a ROM, save or game code.
+# Include Xcode's App Shortcut phrase metadata and Swift runtime alongside the game-free payload.
 SSR_SRC="$HERE" python3 - "$IPA" <<'PY'
 import re, sys, zipfile
 regional_codes = '|'.join(p['code'] for p in __import__('json').loads(__import__('pathlib').Path(__import__('os').environ['SSR_SRC'], 'tools/regions/profiles.json').read_text())['profiles'] if p['kind']=='functions')
-ok = re.compile(r'^Payload/(Pokemon Fulldex\.app/(pokemon-ds-wide|Info\.plist|LICENSE\.txt|LICENSE-mGBA\.txt|LICENSE-Noto\.txt|FONT-LICENSES\.txt|AppIcon[0-9.x@~a-z]+\.png|_CodeSignature/(CodeResources)?|data/|data/funcs/|data/funcs/(?:IREO|IRDO|IRBO|IRAO|CPUE|ADAE|APAE|ADAS|APAF|APAS|APAD|ADAD|ADAI|IRAS|CPUS|IREF|IRDF|CPUF|IRBF|IRAF|IRBS|IRES|IRDS|' + regional_codes + r')\.txt)?)?$')
+ok = re.compile(r'^Payload/(Pokemon Fulldex\.app/(Metadata\.appintents/(?:version\.json|extract\.actionsdata|root\.ssu\.yaml|nlu/(?:[0-9a-f]{32}\.version|nlu\.lzfse)?)?|Frameworks/(?:libswift[A-Za-z0-9_]+\.dylib)?|pokemon-ds-wide|Info\.plist|LICENSE\.txt|LICENSE-mGBA\.txt|LICENSE-Noto\.txt|FONT-LICENSES\.txt|AppIcon[0-9.x@~a-z]+\.png|_CodeSignature/(CodeResources)?|data/|data/funcs/|data/funcs/(?:IREO|IRDO|IRBO|IRAO|CPUE|ADAE|APAE|ADAS|APAF|APAS|APAD|ADAD|ADAI|IRAS|CPUS|IREF|IRDF|CPUF|IRBF|IRAF|IRBS|IRES|IRDS|' + regional_codes + r')\.txt)?)?$')
 names = zipfile.ZipFile(sys.argv[1]).namelist()
 bad = [n for n in names if not ok.match(n)]
 if bad: sys.exit('unexpected files in the iOS download: %s' % bad)
