@@ -191,6 +191,6 @@ std::string CopyTarget(const std::string& link, const char *host, const char *ho
 
 std::string CopyTarget(const std::string& link)
 {
-    return CopyTarget(link, getenv("LC_HOME_PATH"), getenv("HOME"), NSBundle.mainBundle.bundlePath.fileSystemRepresentation);
+    return CopyTarget(link, getenv("LC_HOME_PATH"), getenv("HOME"), NSBundle.mainBundle.bundlePath.UTF8String);
 }
 }

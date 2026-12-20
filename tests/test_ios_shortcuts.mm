@@ -82,7 +82,9 @@ int main(int argc, char **argv)
             NSDictionary *info = @{@"LCDataUUID": @"NOT-ACTIVE"};
             assert([info writeToFile:metadata atomically:YES]);
             auto copy = [&](NSString *active) {
-                return IosShortcuts::CopyTarget(exact, argv[1], active.fileSystemRepresentation, app.fileSystemRepresentation);
+                // LCBootstrap sets HOME from newHomePath.UTF8String. File-system
+                // representation can decompose Unicode in an otherwise exact ID.
+                return IosShortcuts::CopyTarget(exact, argv[1], active.UTF8String, app.UTF8String);
             };
             assert(copy(host).empty());
             auto full = copy(home);
