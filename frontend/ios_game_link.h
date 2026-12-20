@@ -37,6 +37,12 @@ inline std::string CopyUrl(const Launcher::Game& game, const std::string& root)
     return "fulldex://play?id=" + Id(game, root);
 }
 
+inline bool Playable(const Launcher::Game& game)
+{
+    return !game.hidden && !game.comingSoon && !game.addRom && !game.needsSetup &&
+        !game.rom.empty() && game.problem.empty() && (game.known || game.platform == Launcher::GBA);
+}
+
 // Accept the exact link or a short game code / DS title alias. Never choose by list
 // order when two installed games match the same short link.
 inline int Resolve(std::string_view url, const std::vector<Launcher::Game>& games, const std::string& root)
@@ -63,8 +69,7 @@ inline int Resolve(std::string_view url, const std::vector<Launcher::Game>& game
     for (size_t i = 0; i < games.size(); ++i)
     {
         const auto& game = games[i];
-        if (game.hidden || game.comingSoon || game.rom.empty() || !game.problem.empty() ||
-            (!game.known && game.platform != Launcher::GBA)) continue;
+        if (!Playable(game)) continue;
         if (exact ? Id(game, root) != key : game.code != code) continue;
         if (found >= 0) return -1;
         found = (int)i;

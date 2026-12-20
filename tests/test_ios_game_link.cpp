@@ -1,4 +1,4 @@
-#include "ios_game_link.h"
+#include "ios_shortcuts.h"
 #include <cassert>
 
 int main()
@@ -18,9 +18,10 @@ int main()
     gba.code = "BPEE";
     gba.rom = root + "/GBA/Emerald.gba";
     std::vector<Game> games = {other, hg, gba};
-    assert(Launcher::PopupCount() == 8 && Launcher::PopupItem(3) == 7);
+    assert(Launcher::PopupCount() == 9 && Launcher::PopupItem(3) == 7);
     assert(Launcher::PopupLabel(hg, 7) == "Copy Game Link");
-    assert(Launcher::PopupItem(7) == 6);
+    assert(Launcher::PopupItem(4) == 10 && Launcher::PopupLabel(hg, 10) == "Copy Shortcuts List");
+    assert(Launcher::PopupItem(8) == 6);
     assert(!IsLink("/Inbox/game.gba"));
     assert(!IsLink("file:///roms/fulldex:"));
     assert(IsLink("FULLDEX:"));

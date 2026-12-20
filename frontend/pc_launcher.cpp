@@ -63,7 +63,7 @@
 #include "ssr_os.h"
 #ifdef SSR_IOS
 #include "ios_orient.h"
-#include "ios_game_link.h"
+#include "ios_shortcuts.h"
 #endif
 #include "mobile_orientation.h"
 #ifdef SSR_IOS
@@ -1029,6 +1029,9 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
     Menu updateMenu;
 #endif
     LibraryHistory library;
+#ifdef SSR_IOS
+    std::string shortcutsList;
+#endif
     auto reorderLibrary=[&]() {
         const std::string keep=selected>=0 && selected<(int)games.size()?games[selected].rom:"";
         library.Load(fo.settings+"/fulldex-library.txt");
@@ -1038,6 +1041,12 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         Launcher::LoadTabs(fo.settings);
         Launcher::Sort(games);
         library.Apply(games,Launcher::ConfigValue(fo.cfg,"list_sort"));
+#ifdef SSR_IOS
+        // After hidden rows and local names have been applied, including rescans.
+        shortcutsList = IosShortcuts::Dictionary(IosShortcuts::Games(games, fo.roms));
+        if (!IosShortcuts::Publish(fo.dir, shortcutsList))
+            fprintf(stderr, "[launcher] Could not update FullDex-Games.json\n");
+#endif
         for(size_t i=0;i<games.size();i++)if(games[i].rom==keep)selected=(int)i;
         scroll=0;follow=true;
     };
@@ -1882,6 +1891,13 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 }
 #endif
 #ifdef SSR_IOS
+                if (item == 10)
+                {
+                    note = !shortcutsList.empty() && SDL_SetClipboardText(shortcutsList.c_str()) == 0
+                        ? "SHORTCUTS LIST COPIED" : "COULD NOT COPY SHORTCUTS LIST";
+                    noteKeep = true;
+                    return;
+                }
                 if (item == 7 && valid)
                 {
                     const std::string url = IosGameLink::CopyUrl(games[selected], fo.roms);

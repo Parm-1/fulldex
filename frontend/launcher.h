@@ -323,7 +323,9 @@ inline GlassFocus& Focus() { static GlassFocus f; return f; }
 inline std::function<std::string(const Game&)>& PlatformEntryLabel() { static std::function<std::string(const Game&)> f; return f; }
 // Whether the launcher itself is in Steam ("IN STEAM") or not, for the settings row.
 inline std::function<std::string()>& PlatformLauncherState() { static std::function<std::string()> f; return f; }
-#if defined(__ANDROID__) || defined(SSR_IOS) || (!defined(SSR_PHONE) && !defined(__SWITCH__))
+#if defined(SSR_IOS)
+inline int PopupBase() { return 9; }
+#elif defined(__ANDROID__) || (!defined(SSR_PHONE) && !defined(__SWITCH__))
 inline int PopupBase() { return 8; } // (phone shortcut or the desktop's Steam/Desktop entry)
 #else
 inline int PopupBase() { return 7; }
@@ -337,11 +339,17 @@ inline int PopupCount() { return PopupBase() + (Popup3ds() ? 2 : 0); }
 inline int PopupItem(int row)
 {
     if (Popup3ds()) { if (row == 1 || row == 2) return row + 7; if (row > 2) row -= 2; }
+#ifdef SSR_IOS
+    static const int order[] = { 0, 4, 1, 7, 10, 2, 3, 5, 6 };
+    return row >= 0 && row < PopupBase() ? order[row] : row;
+#else
     static const int order[] = { 0, 4, 1, 7, 2, 3, 5, 6 };
     return row >= 0 && row < PopupBase() ? (PopupBase() == 8 ? order[row] : order[row < 3 ? row : row + 1]) : row;
+#endif
 }
 inline std::string PopupLabel(const Game& g, int i)
 {
+    if (i == 10) return "Copy Shortcuts List";
     if (i == 8) return "Put On My Switch";
     if (i == 9) return "Put On My Phone";
     static const char* n[] = { "Play", "", "Rename", "Change Picture", "Manage Saves", "Add To Tab", "Remove Game", "Add To Phone Home Screen" };
@@ -8008,7 +8016,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         // (from the Game Options button the menu sits under it, so the game need not be in the list shown)
         if (k >= 0 || (Focus().banner == 2 && !PhoneLook()))
         {
-            static const int icons[] = { Glass::I_PLAY, Glass::I_POKEBALL, Glass::I_SPARKLE, Glass::I_WINDOW, Glass::I_SAVE, Glass::I_LAYERS, Glass::I_BACK, Glass::I_GLOBE, Glass::I_PAD, Glass::I_SCREENS };
+            static const int icons[] = { Glass::I_PLAY, Glass::I_POKEBALL, Glass::I_SPARKLE, Glass::I_WINDOW, Glass::I_SAVE, Glass::I_LAYERS, Glass::I_BACK, Glass::I_GLOBE, Glass::I_PAD, Glass::I_SCREENS, Glass::I_LAYERS };
             const Game& g = games[mg];
 #ifdef _WIN32 // (SSR_N3DS_PC is set by n3ds.h, after this)
             Popup3ds() = g.platform == N3DS && !g.comingSoon;
