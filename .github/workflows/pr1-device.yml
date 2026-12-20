@@ -1,7 +1,7 @@
 name: FullDex native and LiveContainer links
 on:
   push:
-    branches: [build/ios-hg-links]
+    branches: [build/ios-hg-release-links]
     paths-ignore:
       - 'tools/ios/Picker/**'
       - '.github/workflows/picker.yml'
@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   device:
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 45
     env:
       SOURCE_DATE_EPOCH: "1797729089"
@@ -35,7 +35,9 @@ jobs:
           xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios14.0 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -import-objc-header frontend/ios_intent_bridge.h tools/ios/Native/{Catalog,PlayGame}.swift
           python tools/ios/layout_tables.py inputs/tables
           (cd inputs/tables && shasum -a 256 -c ../../tools/ios/layout_tables.sha256)
-          SSR_IOS_OLD_SDK_OK=1 SSR_IOS_TARGET=device tools/ios/build_all.sh inputs/tables "" "$PWD/docs/fulldex-icon.png"
+          curl -fLsS --retry 3 https://github.com/mamesj/fulldex/releases/download/v1.9.3/pokemon-ds-wide-ios.ipa -o inputs/release.ipa
+          python tools/ios/release_art.py inputs/release.ipa inputs/box-art
+          SSR_IOS_TARGET=device tools/ios/build_all.sh inputs/tables inputs/box-art "$PWD/docs/fulldex-icon.png"
           cd build-ios-dist
           shasum -a 256 -c SHA256SUMS.txt
           unzip -q pokemon-ds-wide-ios.ipa
@@ -47,7 +49,7 @@ jobs:
           otool -L "$app/pokemon-ds-wide"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: FullDex-NTR-Links
+          name: FullDex-Release-Links
           path: |
             build-ios-dist/pokemon-ds-wide-ios.ipa
             build-ios-dist/SHA256SUMS.txt

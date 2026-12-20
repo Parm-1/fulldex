@@ -182,6 +182,9 @@ fi
 if [ -n "$KITDS" ]; then
     mkdir -p "$APP/ds"
     cp "$KITDS/VERSIONS.txt" "$APP/ds/VERSIONS.txt"
+else
+    mkdir -p "$APP/ds"
+    printf "FullDex 1.9.3 native NTR loader (HeartGold, SoulSilver, Platinum)\nSDL2 2.32.10, no eidos host\n" > "$APP/ds/VERSIONS.txt"
 fi
 cp LICENSE-Noto.txt "$APP/LICENSE-Noto.txt"
 cp frontend/fonts/FONT-LICENSES.txt "$APP/FONT-LICENSES.txt"
