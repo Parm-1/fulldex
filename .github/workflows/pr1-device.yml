@@ -1,7 +1,11 @@
-name: PR 1 iPad device build
+name: FullDex Shortcuts guest
 on:
   push:
-    branches: [build/ios-pr1-c5eba006]
+    branches: [build/ios-shortcuts-picker]
+    paths-ignore:
+      - 'tools/ios/Picker/**'
+      - '.github/workflows/picker.yml'
+      - 'docs/**'
 permissions:
   contents: read
 jobs:
@@ -9,7 +13,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     env:
-      SOURCE_DATE_EPOCH: "1797679785"
+      SOURCE_DATE_EPOCH: "1797727655"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -23,6 +27,9 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           python -m pip install cmake==3.31.10 ninja==1.13.0 Pillow==12.0.0
+          python -I -m unittest discover -s tests -p test_ios_game_link.py -v
+          clang++ -std=c++17 -DSSR_IOS -Ifrontend tests/test_ios_shortcuts.mm frontend/ios_shortcuts.mm -framework Foundation -o "$RUNNER_TEMP/catalog"
+          "$RUNNER_TEMP/catalog" "$RUNNER_TEMP"
           python tools/ios/layout_tables.py inputs/tables
           (cd inputs/tables && shasum -a 256 -c ../../tools/ios/layout_tables.sha256)
           SSR_IOS_TARGET=device tools/ios/build_all.sh inputs/tables "" "$PWD/docs/fulldex-icon.png"
@@ -37,7 +44,7 @@ jobs:
           otool -L "$app/pokemon-ds-wide"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: FullDex-PR1-iPhoneOS
+          name: FullDex-Shortcuts-iPhoneOS
           path: |
             build-ios-dist/pokemon-ds-wide-ios.ipa
             build-ios-dist/SHA256SUMS.txt

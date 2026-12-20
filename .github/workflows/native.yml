@@ -2,7 +2,7 @@
 name: Native portability
 on:
   push:
-    branches-ignore: [build/ios-pr1-c5eba006]
+    branches-ignore: [build/ios-pr1-c5eba006, build/ios-shortcuts-picker]
   pull_request:
   workflow_dispatch:
 permissions:
