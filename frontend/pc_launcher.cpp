@@ -66,6 +66,7 @@
 #include "ssr_os.h"
 #ifdef SSR_IOS
 #include "ios_orient.h"
+#include "ios_shortcuts.h"
 #endif
 #include "mobile_orientation.h"
 #ifdef SSR_IOS
@@ -1072,6 +1073,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
     // so that the keyboard and controllers work without a click first.
     SDL_RaiseWindow(window);
 #ifdef SSR_IOS
+    SDL_EventState(SDL_DROPFILE, SDL_ENABLE);
     // The window exists now: ask iOS to turn, in case the device was already sideways.
     IosOrientLauncher();
 #endif
@@ -1200,6 +1202,12 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         Launcher::LoadTabs(fo.settings);
         Launcher::Sort(games);
         library.Apply(games,Launcher::ConfigValue(fo.cfg,"list_sort"));
+#ifdef SSR_IOS
+        // After hidden rows and local names have been applied, including rescans.
+        const auto catalog = IosShortcuts::Dictionary(IosShortcuts::Games(games, fo.roms));
+        if (!IosShortcuts::Publish(fo.dir, catalog))
+            fprintf(stderr, "[launcher] Could not update FullDex-Games.json\n");
+#endif
         for(size_t i=0;i<games.size();i++)if(games[i].rom==keep)selected=(int)i;
         scroll=0;follow=true;
     };
@@ -1565,6 +1573,10 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
     int held = 0, heldDir = 0;
     Uint32 lastScan = SDL_GetTicks();
     bool quit = false, appBackgrounded = false;
+#ifdef SSR_IOS
+    IosShortcuts::LauncherSession intentSession;
+    std::string pendingGameLink;
+#endif
     // The settings page (Launcher::SettingsPage): H, F1 or a controller's Y; Esc or B back.
     // (Touch: a finger pressed at downY, dragged far enough to scroll the page.)
     int downY = 0, downScroll = 0;
@@ -2370,6 +2382,17 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     return;
                 }
 #endif
+#ifdef SSR_IOS
+                if (item == 7 && valid)
+                {
+                    const auto url = IosShortcuts::CopyTarget(IosGameLink::CopyUrl(games[selected], fo.roms));
+                    if (url.empty()) note = "COULD NOT IDENTIFY LIVECONTAINER DATA FOLDER";
+                    else if (SDL_SetClipboardText(url.c_str()) != 0) note = "COULD NOT COPY GAME LINK";
+                    else note = IosGameLink::IsLink(url) ? "GAME LINK COPIED" : "LIVECONTAINER LINK COPIED";
+                    noteKeep = true;
+                    return;
+                }
+#endif
 #ifdef __ANDROID__
                 // ADD TO PHONE HOME SCREEN: a shortcut that starts this game (GameActivity.pinShortcut),
                 // with the list's picture of it as the icon.
@@ -3060,6 +3083,17 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         bool any = SDL_WaitEventTimeout(&e, inputWait);
         while (any)
         {
+#ifdef SSR_IOS
+            // UIKit can deliver the URL before the foreground event. Keep only the
+            // latest link, never a list index (the library can be re-sorted on resume).
+            if (e.type == SDL_DROPFILE && e.drop.file && IosGameLink::IsLink(e.drop.file))
+            {
+                pendingGameLink.assign(e.drop.file, std::min(std::strlen(e.drop.file), IosGameLink::maxLength + 1));
+                SDL_free(e.drop.file);
+                any = SDL_PollEvent(&e);
+                continue;
+            }
+#endif
             const bool rawMenu = modalMenuOpen();
             hadModalMenu |= rawMenu;
             int menuAction = -1;
@@ -4065,6 +4099,24 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             any = SDL_PollEvent(&e);
         }
         if (quit) break;
+#ifdef SSR_IOS
+        if (!appBackgrounded) intentSession.collect(pendingGameLink);
+        if (!appBackgrounded && !pendingGameLink.empty())
+        {
+            const int target = IosGameLink::Resolve(pendingGameLink, games, fo.roms);
+            pendingGameLink.clear();
+            if (guide || modalMenuOpen() || Launcher::Focus().popup >= 0 || Launcher::Focus().page >= 0)
+                note = "RETURN TO THE GAME LIST AND TRY THE LINK AGAIN";
+            else if (target < 0)
+                note = "GAME LINK NOT FOUND OR AMBIGUOUS: COPY IT AGAIN";
+            else
+            {
+                selected = target;
+                launchSelected(); // (the same save checks and backup as Play)
+                if (quit) break;
+            }
+        }
+#endif
 #ifdef SSR_UPDATER
         // The update check and install (on threads of their own): shown on CHECK FOR UPDATES, a
         // new version said under the list too, and the list closed for the new program to start.
@@ -4969,6 +5021,10 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             break;
         }
     }
+#ifdef SSR_IOS
+    // Do not interrupt a running game or queue a switch for when it quits.
+    SDL_EventState(SDL_DROPFILE, SDL_DISABLE);
+#endif
     if(libraryDisplay)libraryDisplay->Stop();
     lastTab = tab;
     SetConfigValues(fo.cfg, {{"launcher_tab2", std::to_string(tab)}});

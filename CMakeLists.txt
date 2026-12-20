@@ -504,8 +504,8 @@ elseif(APPLE)
     target_link_libraries(ssrecomp PRIVATE "-framework Foundation")
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         # The list upright, a game sideways (frontend/ios_orient.mm). UIKit is iOS only.
-        target_sources(ssrecomp PRIVATE frontend/ios_orient.mm)
-        set_source_files_properties(frontend/ios_orient.mm PROPERTIES LANGUAGE CXX COMPILE_FLAGS "-x objective-c++")
+        target_sources(ssrecomp PRIVATE frontend/ios_orient.mm frontend/ios_shortcuts.mm frontend/ios_no_intents.cpp)
+        set_source_files_properties(frontend/ios_orient.mm frontend/ios_shortcuts.mm PROPERTIES LANGUAGE CXX COMPILE_FLAGS "-x objective-c++")
         target_link_libraries(ssrecomp PRIVATE "-framework UIKit" "-framework GameController" "-framework AVFoundation")
         # The 3DS games (frontend/n3ds.h): oras-apple's iOS engine kit, unpacked (lib/libomega_ios.a,
         # include/omega_ios.h; tools/ios/build_all.sh puts its MoltenVK.framework and titles in the app).
