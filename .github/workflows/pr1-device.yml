@@ -32,7 +32,7 @@ jobs:
           "$RUNNER_TEMP/catalog" "$RUNNER_TEMP"
           xcrun swiftc tools/ios/Native/{Catalog,Verify}.swift -o "$RUNNER_TEMP/verify-native"
           "$RUNNER_TEMP/verify-native" "$RUNNER_TEMP/FullDex Shortcuts/FullDex-Games.json"
-          xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios14.0 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -import-objc-header frontend/ios_intent_bridge.h tools/ios/Native/{Catalog,PlayGame}.swift
+          xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios15.0 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -import-objc-header frontend/ios_intent_bridge.h tools/ios/Native/{Catalog,PlayGame}.swift
           python tools/ios/layout_tables.py inputs/tables
           (cd inputs/tables && shasum -a 256 -c ../../tools/ios/layout_tables.sha256)
           curl -fLsS --retry 3 https://github.com/mamesj/fulldex/releases/download/v1.9.3/pokemon-ds-wide-ios.ipa -o inputs/release.ipa

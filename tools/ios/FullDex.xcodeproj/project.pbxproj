@@ -73,7 +73,7 @@
             buildSettings = {
                 SDKROOT = iphoneos;
                 SWIFT_VERSION = 5.0;
-                IPHONEOS_DEPLOYMENT_TARGET = 14.0;
+                IPHONEOS_DEPLOYMENT_TARGET = 15.0;
             };
             name = Release;
         };

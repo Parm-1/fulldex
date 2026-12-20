@@ -54,7 +54,7 @@ BW2_COMMIT=753b3fd97683fc619bb98b52e7276afac3d5e32f
 W2_COMMIT=be2c125a700c23702ba1c5a4ef63e0e970bcc87a
 BW1_DECOMP=https://github.com/Project-Holon/aletheia.git
 BW1_COMMIT=0d05b6ccc61fcea090d8318a00af9f1634810e18
-MIN_IOS=14.0
+MIN_IOS=15.0
 
 say() { printf '\n== %s\n' "$*"; }
 fail() { printf '\n== FAILED: %s\n' "$*" >&2; exit 1; }
@@ -143,7 +143,7 @@ python3 tools/ios/link_inputs.py "$BUILD"
 NATIVE="$HERE/$BUILD/native"
 rm -rf "$NATIVE"
 xcodebuild -project tools/ios/FullDex.xcodeproj -target FullDex -configuration Release \
-    -sdk "$SDK" -arch "$ARCH" SYMROOT="$NATIVE/products" OBJROOT="$NATIVE/objects" \
+    -sdk "$SDK" -arch "$ARCH" IPHONEOS_DEPLOYMENT_TARGET="$MIN_IOS" SYMROOT="$NATIVE/products" OBJROOT="$NATIVE/objects" \
     FULLDEX_LINK_INPUTS="$HERE/$BUILD/FullDex.rsp" CODE_SIGNING_ALLOWED=NO build
 PRODUCT="$NATIVE/products/Release-$SDK/FullDex.app"
 cp "$PRODUCT/FullDex" "$APP/pokemon-ds-wide"
