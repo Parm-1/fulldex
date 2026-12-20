@@ -29,6 +29,6 @@ with (build / 'FullDex.rsp').open('w') as f:
     for word in inputs:
         if word.endswith("/ios_no_intents.cpp.o"):
             continue  # The app links the real Swift refresh function.
-        if word.endswith(('.o', '.a', '.dylib', '.tbd')):
+        if not word.startswith('-') and word.endswith(('.o', '.a', '.dylib', '.tbd')):
             word = str((build / word).resolve(strict=True))
         print(shlex.quote(word), file=f)
