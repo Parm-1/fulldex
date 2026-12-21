@@ -2,6 +2,7 @@
 name: Native portability
 on:
   push:
+    branches-ignore: [build/ios-pr401-modes]
   pull_request:
   workflow_dispatch:
 permissions:
