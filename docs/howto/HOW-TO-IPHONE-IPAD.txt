@@ -25,9 +25,22 @@ the Files app. A game's menu > Manage Saves shows its save, backups and save sta
 Speed: iOS lets no app make code as it runs, so an iPhone 13 or newer is the
 most likely to keep up. The 3D world starts at 720P (Graphics > 3D Resolution).
 
+NATIVE DS GAMES
+
+This IPA supports native HeartGold, SoulSilver and Platinum through the
+FullDex 1.9.3 Put On My iPhone builder. Build from your own ROM and sign
+the resulting app and framework together. Keep the matching ROM in your
+library. Its menu will show Play (Native) and Play (Emulator). Both use the
+same in-game save. Load emulator save states with the emulator.
+
+Do not select this IPA to build native Black or White, even if the builder
+offers it. Those games need the separate eidos host.
+
 A HOME SCREEN ICON FOR ONE GAME
 
 Use the same FullDex IPA for either setup. No companion app is needed.
+If the game has a native build, Copy Game Link asks how to play. Choose
+Native or Emulator and repeat to make a second shortcut.
 
 FullDex inside LiveContainer
   1. Start FullDex in the data container you want. In the game list, open the
@@ -36,9 +49,6 @@ FullDex inside LiveContainer
      copied link into Launch URL. Run the shortcut to check the game and save.
   3. Share > Add to Home Screen. Pick a name and icon.
 
-For games with a matching native build, Copy Game Link asks how to play.
-Choose Native or Emulator and repeat to make a second shortcut. Automatic
-keeps the usual behavior of trying native first and allowing emulation.
 The link already includes the bundle, active data container and encoded
 game link. Keep it private. Recopy it after switching data containers or
 moving the guest. Launch App needs LiveContainer's Shortcuts extensions.
@@ -50,13 +60,14 @@ FullDex installed directly on iPad or iPhone
   2. On iOS or iPadOS 16 or later, create a shortcut and add Play Game from
      Pokemon Fulldex. Tap Game to search the library. Select one title or
      choose Ask Each Time for a menu when you run the shortcut.
-  3. Select Mode in Play Game. Choose Native, Emulator or Automatic.
+  3. For DS games, you can set Mode to Native or Emulator.
   4. Run it, then Share > Add to Home Screen.
 
-Mode applies only to this launch. Native needs a matching installed build.
-If it is missing or cannot load, FullDex returns to the library. Emulator
-skips the native build. Both use the same game and save. Old links and
-shortcuts keep Automatic. For example, fulldex://play?game=heartgold&mode=emulator
+Leave Mode blank for other systems. With no mode set, links and shortcuts
+try a matching native build first and fall back to emulation. Choosing
+Native returns you to the library if the build is missing or cannot load.
+Emulator skips the native build. Both use the same game and save.
+For example, fulldex://play?game=heartgold&mode=emulator
 starts a unique HeartGold copy in the emulator. Use &mode=native for native.
 
 For a standalone URL shortcut, including on older iOS versions, use Copy
