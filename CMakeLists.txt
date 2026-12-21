@@ -468,6 +468,11 @@ elseif(APPLE)
     target_link_libraries(ssrecomp PRIVATE "-framework Foundation")
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         # The list upright, a game sideways (frontend/ios_orient.mm). UIKit is iOS only.
+        # The native NTR bundles link against SDL in the host executable.
+        if(TARGET SDL2-static)
+            target_link_libraries(ssrecomp PRIVATE "-Wl,-force_load,$<TARGET_FILE:SDL2-static>"
+                "-Wl,-exported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/tools/ios/ntr_exports.txt")
+        endif()
         target_sources(ssrecomp PRIVATE frontend/ios_orient.mm frontend/ios_shortcuts.mm frontend/ios_no_intents.cpp)
         set_source_files_properties(frontend/ios_orient.mm frontend/ios_shortcuts.mm PROPERTIES LANGUAGE CXX COMPILE_FLAGS "-x objective-c++")
         target_link_libraries(ssrecomp PRIVATE "-framework UIKit" "-framework GameController" "-framework AVFoundation")
