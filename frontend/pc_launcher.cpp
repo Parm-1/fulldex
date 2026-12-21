@@ -64,6 +64,8 @@
 #ifdef SSR_IOS
 #include "ios_orient.h"
 #include "ios_shortcuts.h"
+#include "ios_native_ntr.h"
+#include <utility>
 #endif
 #include "mobile_orientation.h"
 #ifdef SSR_IOS
@@ -860,7 +862,11 @@ static void FillUpdateStatus()
     }
 }
 
-int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool& fullscreen, int winW, int winH)
+int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool& fullscreen, int winW, int winH
+#ifdef SSR_IOS
+             , IosGameLink::Mode& launchMode, bool nativeFailed
+#endif
+             )
 {
 #if !defined(SSR_PHONE) && !defined(__SWITCH__)
     // The Steam account/shortcuts path is found once at load and kept in settings.cfg; the
@@ -970,6 +976,11 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
     // the chosen game is; a key, button or tap that chooses a game makes it follow again.
     bool follow = true;
     std::string note;
+#ifdef SSR_IOS
+    using LinkMode = IosGameLink::Mode;
+    if (nativeFailed) note = "NATIVE LAUNCH FAILED. CHECK GAME.LOG";
+    LinkMode retryMode = LinkMode::Automatic;
+#endif
     bool noteKeep = false; // (a menu action's message survives the pointer-up that follows it)
     // (About > REPORT A BUG: the diagnostics on the clipboard, and in diagnostics.txt beside game.log.)
     auto copyDiagnostics = [&]() -> std::string {
@@ -1640,7 +1651,18 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         }
     };
     std::function<void()> savesRequestFn; // (savesRequest, below: what Manage Saves leaves to do)
+#ifdef SSR_IOS
+    auto copyGameLink = [&](const std::string& directLink) {
+        const auto url = IosShortcuts::CopyTarget(directLink);
+        if (url.empty()) note = "COULD NOT IDENTIFY LIVECONTAINER DATA FOLDER";
+        else if (SDL_SetClipboardText(url.c_str()) != 0) note = "COULD NOT COPY GAME LINK";
+        else note = IosGameLink::IsLink(url) ? "GAME LINK COPIED" : "LIVECONTAINER LINK COPIED";
+        noteKeep = true;
+    };
+    auto launchSelected = [&](LinkMode mode = LinkMode::Automatic) {
+#else
     auto launchSelected = [&]() {
+#endif
         if (games.empty() || selected < 0 || selected >= (int)games.size()) return;
 #ifdef SSR_N3DS_PC
         // Omega Ruby and Alpha Sapphire: their code is made once from the dump (n3ds.h), the list
@@ -1697,9 +1719,28 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             // (A ROM not yet checked is, now: a hack plays with a save of its own.)
             Launcher::ConfirmHack(games, (size_t)selected, fo.settings,
                                   [&fo](const Launcher::Game&, const std::string& name) { return fo.saves + "/" + name; });
-            if (Launcher::SavesPlayCheck(games[selected], fo.saves + "/" + games[selected].saveName)) return; // (a save with a problem: says so first)
+#ifdef SSR_IOS
+            if (mode == LinkMode::Native)
+            {
+                if (NativeIos::Lib(games[selected]).empty())
+                {
+                    note = "NO MATCHING NATIVE BUILD FOR THIS GAME";
+                    return;
+                }
+            }
+#endif
+            if (Launcher::SavesPlayCheck(games[selected], fo.saves + "/" + games[selected].saveName))
+            {
+#ifdef SSR_IOS
+                retryMode = mode; // Used only by this warning's Play Anyway action.
+#endif
+                return;
+            }
             note = PrepareLaunch(games[selected]);
             if (!note.empty()) { fprintf(stderr, "[launcher] launch blocked: %s: %s\n", games[selected].rom.c_str(), note.c_str()); return; }
+#ifdef SSR_IOS
+            launchMode = mode; // Commit only after the save and preparation checks.
+#endif
             result = selected;
             quit = true;
         }
@@ -1841,6 +1882,9 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 {
                     F.banner = 2;
                     F.popup = 0;
+#ifdef SSR_IOS
+                    Launcher::PopupNativeBuilt() = !NativeIos::Lib(games[selected]).empty();
+#endif
 #ifdef _WIN32
                     Launcher::Popup3ds() = games[selected].platform == Launcher::N3DS && !games[selected].comingSoon; // (its rows before it is drawn)
 #endif
@@ -1891,11 +1935,19 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
 #ifdef SSR_IOS
                 if (item == 7 && valid)
                 {
-                    const auto url = IosShortcuts::CopyTarget(IosGameLink::CopyUrl(games[selected], fo.roms));
-                    if (url.empty()) note = "COULD NOT IDENTIFY LIVECONTAINER DATA FOLDER";
-                    else if (SDL_SetClipboardText(url.c_str()) != 0) note = "COULD NOT COPY GAME LINK";
-                    else note = IosGameLink::IsLink(url) ? "GAME LINK COPIED" : "LIVECONTAINER LINK COPIED";
-                    noteKeep = true;
+                    const auto& game = games[selected];
+                    const auto link = IosGameLink::CopyUrl(game, fo.roms);
+                    if (game.platform == Launcher::DS && Launcher::PopupNativeBuilt())
+                    {
+                        F.dialog = 32;
+                        F.drow = 0;
+                        F.dTitle = "Copy Game Link";
+                        F.dMsg = "Choose how to launch " + Launcher::ShortName(game) + ".";
+                        F.dItems = {"Native", "Emulator", "Automatic", "Cancel"};
+                        F.dPaths = {IosGameLink::CopyUrl(game, fo.roms, LinkMode::Native),
+                                    IosGameLink::CopyUrl(game, fo.roms, LinkMode::Emulator), link, ""};
+                    }
+                    else copyGameLink(link);
                     return;
                 }
 #endif
@@ -1950,12 +2002,23 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     Launcher::OpenSaves(games[selected], fo.saves + "/" + games[selected].saveName);
                     return;
                 }
+#ifdef SSR_IOS
+                if (item == 0 && valid && Launcher::PopupNativeBuilt())
+                {
+                    launchSelected(LinkMode::Native);
+                    return;
+                }
+                if (item == 10 && valid) { launchSelected(LinkMode::Emulator); return; }
+#endif
                 if (item >= 2) { if (valid) note = Launcher::PopupLabel(games[selected], item) + ": COMING SOON"; return; }
                 direct = true;
             }
             else if (!direct && !onTabs && !onSettings && selected >= 0 && selected < (int)games.size() && games[selected].known && !games[selected].comingSoon)
             {
                 F.popup = 0; // (A on a game: its menu, Play first)
+#ifdef SSR_IOS
+                Launcher::PopupNativeBuilt() = !NativeIos::Lib(games[selected]).empty();
+#endif
 #ifdef _WIN32
                 Launcher::Popup3ds() = games[selected].platform == Launcher::N3DS && !games[selected].comingSoon; // (its rows before it is drawn)
 #endif
@@ -2167,8 +2230,15 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             Launcher::GlassFocus& G = Launcher::Focus();
             Launcher::HubMode() = 0; G.page = -1; G.side = -1; G.banner = 0; G.pact = -1;
             selected = idx; follow = true;
+#ifdef SSR_IOS
+            // A save state is an emulator action. Do not depend on the last
+            // popup's native availability for a programmatic save request.
+            launchSelected(q == "#replay" ? std::exchange(retryMode, LinkMode::Automatic)
+                                           : LinkMode::Emulator);
+#else
             G.popup = 0; // (Play, as the game's menu does it)
             choose();
+#endif
             if (!quit) Launcher::PlayState().clear(); // (not started: no state left over for the next game)
         }
     };
@@ -2176,6 +2246,15 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
     auto dialogAct = [&]() {
         Launcher::GlassFocus& F = Launcher::Focus();
         const bool noGame = selected < 0 || selected >= (int)games.size();
+#ifdef SSR_IOS
+        if (F.dialog == 32)
+        {
+            const auto link = F.drow >= 0 && F.drow < (int)F.dPaths.size() ? F.dPaths[F.drow] : std::string();
+            dialogClose();
+            if (!link.empty()) copyGameLink(link);
+            return;
+        }
+#endif
         // (A tab's menu, and the keyboard for a tab's name, a new tab or the search, need no game: a tab with none in it is where they are wanted.)
 #ifdef __ANDROID__
         if (F.dialog == 22)
@@ -3449,16 +3528,19 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         if (!appBackgrounded) intentSession.collect(pendingGameLink);
         if (!appBackgrounded && !pendingGameLink.empty())
         {
-            const int target = IosGameLink::Resolve(pendingGameLink, games, fo.roms);
+            LinkMode mode;
+            const int target = IosGameLink::Resolve(pendingGameLink, games, fo.roms, &mode);
             pendingGameLink.clear();
             if (guide || modalMenuOpen() || Launcher::Focus().popup >= 0 || Launcher::Focus().page >= 0)
                 note = "RETURN TO THE GAME LIST AND TRY THE LINK AGAIN";
+            else if (target == IosGameLink::unsupportedMode)
+                note = "NATIVE AND EMULATOR MODES ARE FOR DS GAMES ONLY";
             else if (target < 0)
                 note = "GAME LINK NOT FOUND OR AMBIGUOUS: COPY IT AGAIN";
             else
             {
                 selected = target;
-                launchSelected(); // (the same save checks and backup as Play)
+                launchSelected(mode); // (the same save checks and backup as Play)
                 if (quit) break;
             }
         }
@@ -4787,9 +4869,18 @@ bool Start(int& argc, char**& argv)
     }
     if (const char* st = getenv("SSR_LIST_SETUP")) Launcher::OpenSetup(atoi(st));
     else if (Launcher::ConfigValue(fo.cfg, "setup_done").empty() && std::none_of(games.begin(), games.end(), [](const Launcher::Game& g) { return !g.comingSoon; })) Launcher::OpenSetup(0);
+#ifdef SSR_IOS
+    bool nativeFailed = false;
+#endif
     for (;;)
     {
+#ifdef SSR_IOS
+        auto launchMode = IosGameLink::Mode::Automatic;
+        chosen = directGame >= 0 ? directGame : PickGame(fo, games, chosen, fullscreen, winW, winH,
+                                                         launchMode, std::exchange(nativeFailed, false));
+#else
         chosen = directGame >= 0 ? directGame : PickGame(fo, games, chosen, fullscreen, winW, winH);
+#endif
 #ifdef SSR_UPDATER
         if (chosen < 0 && Updater::RestartPending())
         {
@@ -4833,6 +4924,32 @@ bool Start(int& argc, char**& argv)
             chosen = 0;
             for (size_t i = 0; i < games.size(); i++)
                 if (games[i].rom == rom) chosen = (int)i;
+            continue;
+        }
+#endif
+#ifdef SSR_IOS
+        if (games[chosen].platform == Launcher::DS && launchMode != IosGameLink::Mode::Emulator)
+        {
+            const std::string lib = NativeIos::Lib(games[chosen]);
+            if (!lib.empty())
+            {
+                const std::string rom = games[chosen].rom;
+                if (FILE* f = fopen(lastPath.c_str(), "w"))
+                {
+                    fprintf(f, "%s\n", rom.c_str());
+                    fclose(f);
+                }
+                MobileOrientation::Game(false); // (sideways, as the 3DS games and the DS games' wide view)
+                const char* lang = UiLang::lang >= 0 && UiLang::lang < UiLang::CodeCount ? UiLang::Codes[UiLang::lang] : "en";
+                NativeIos::Play(fo.dir, lib, games[chosen], fo.saves + "/" + games[chosen].saveName, lang);
+                // The NTR entry point exits the app on quit. Only a load failure returns.
+            }
+        }
+        // Automatic retains the original fallback. A native-only shortcut must
+        // return to the library even if the framework vanished or dlopen failed.
+        if (launchMode == IosGameLink::Mode::Native)
+        {
+            nativeFailed = true;
             continue;
         }
 #endif

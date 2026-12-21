@@ -36,6 +36,20 @@ struct FullDexGameQuery: EntityStringQuery {
 }
 
 @available(iOS 16.0, *)
+enum FullDexLaunchMode: String, AppEnum {
+    case automatic
+    case native
+    case emulator
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Launch Mode"
+    static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
+        .automatic: "Automatic",
+        .native: "Native",
+        .emulator: "Emulator",
+    ]
+}
+
+@available(iOS 16.0, *)
 struct PlayGameIntent: AppIntent {
     static let title: LocalizedStringResource = "Play Game"
     static let description = IntentDescription("Open a game from your FullDex library.")
@@ -44,14 +58,19 @@ struct PlayGameIntent: AppIntent {
     @Parameter(title: "Game")
     var game: FullDexGameEntity
 
+    @Parameter(title: "Mode", default: .automatic)
+    var mode: FullDexLaunchMode?
+
     static var parameterSummary: some ParameterSummary {
-        Summary("Play \(\.$game)")
+        Summary("Play \(\.$game) using \(\.$mode)")
     }
 
     func perform() async throws -> some IntentResult {
         // A saved selection can outlive an import, rename, or library rescan.
         let selected = try FullDexShortcutCatalog.load().requireGame(withID: game.id)
-        guard selected.link.withCString({ FullDexRequestGame($0) }) else {
+        let launchMode = mode ?? .automatic
+        let link = launchMode == .automatic ? selected.link : selected.link + "&mode=\(launchMode.rawValue)"
+        guard link.withCString({ FullDexRequestGame($0) }) else {
             throw FullDexShortcutError.launcherBusy
         }
         return .result()

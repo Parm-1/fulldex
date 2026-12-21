@@ -37,6 +37,7 @@ W2_COMMIT=be2c125a700c23702ba1c5a4ef63e0e970bcc87a
 BW1_DECOMP=https://github.com/Project-Holon/aletheia.git
 BW1_COMMIT=0d05b6ccc61fcea090d8318a00af9f1634810e18
 MIN_IOS=14.0
+if [ "$(xcodebuild -version | awk '/^Xcode / {print int($2)}')" -ge 27 ]; then MIN_IOS=15.0; fi
 
 say() { printf '\n== %s\n' "$*"; }
 fail() { printf '\n== FAILED: %s\n' "$*" >&2; exit 1; }
@@ -120,7 +121,7 @@ python3 tools/ios/link_inputs.py "$BUILD"
 NATIVE="$HERE/$BUILD/native"
 rm -rf "$NATIVE"
 xcodebuild -project tools/ios/FullDex.xcodeproj -target FullDex -configuration Release \
-    -sdk "$SDK" -arch "$ARCH" SYMROOT="$NATIVE/products" OBJROOT="$NATIVE/objects" \
+    -sdk "$SDK" -arch "$ARCH" IPHONEOS_DEPLOYMENT_TARGET="$MIN_IOS" SYMROOT="$NATIVE/products" OBJROOT="$NATIVE/objects" \
     FULLDEX_LINK_INPUTS="$HERE/$BUILD/FullDex.rsp" CODE_SIGNING_ALLOWED=NO build
 PRODUCT="$NATIVE/products/Release-$SDK/FullDex.app"
 cp "$PRODUCT/FullDex" "$APP/pokemon-ds-wide"
@@ -137,10 +138,23 @@ import json, sys
 m = json.load(open(sys.argv[1]))
 a = m['actions']['PlayGameIntent']
 assert a['isDiscoverable'] and a['openAppWhenRun']
-assert a['parameters'][0]['valueType']['entity']['wrapper']['typeName'] == 'FullDexGameEntity'
+parameters = {p['name']: p for p in a['parameters']}
+assert parameters['game']['valueType']['entity']['wrapper']['typeName'] == 'FullDexGameEntity'
+mode = parameters['mode']
+assert mode['isOptional'] and mode['title']['key'] == 'Mode'
+assert mode['valueType']['linkEnumeration']['wrapper']['identifier'] == 'FullDexLaunchMode'
+choices = next(e['cases'] for e in m['enums'] if e['identifier'] == 'FullDexLaunchMode')
+assert {c['identifier']: c['displayRepresentation']['title']['key'] for c in choices} == {
+    'automatic': 'Automatic', 'native': 'Native', 'emulator': 'Emulator',
+}
+summary = a['actionConfiguration']['actionSummary']['wrapper']['summaryString']
+assert summary['parameterIdentifiers'] == ['game', 'mode']
 assert m['queries']['FullDexGameQuery']['defaultQueryForEntity']
-print('Verified Play Game intent and native picker metadata')
+print('Verified Play Game intent, native picker and launch mode metadata')
 PYMETA
+# The 1.9.3 Put On My iPhone helper discovers the NTR loader via this file.
+mkdir -p "$APP/ds"
+printf 'Native NTR loader (HeartGold, SoulSilver, Platinum)\nNo eidos host\n' > "$APP/ds/VERSIONS.txt"
 cp -r "$DATA/funcs" "$APP/data/funcs"
 cp LICENSE "$APP/LICENSE.txt"
 cp LICENSE-Noto.txt "$APP/LICENSE-Noto.txt"
@@ -232,7 +246,7 @@ rm -rf "$DIST/Payload"
 SSR_SRC="$HERE" python3 - "$IPA" <<'PY'
 import re, sys, zipfile
 regional_codes = '|'.join(p['code'] for p in __import__('json').loads(__import__('pathlib').Path(__import__('os').environ['SSR_SRC'], 'tools/regions/profiles.json').read_text())['profiles'] if p['kind']=='functions')
-ok = re.compile(r'^Payload/(Pokemon Fulldex\.app/(Metadata\.appintents/(?:version\.json|extract\.actionsdata|root\.ssu\.yaml|nlu/(?:[0-9a-f]{32}\.version|nlu\.lzfse)?)?|Frameworks/(?:libswift[A-Za-z0-9_]+\.dylib)?|pokemon-ds-wide|Info\.plist|LICENSE\.txt|LICENSE-mGBA\.txt|LICENSE-Noto\.txt|FONT-LICENSES\.txt|AppIcon[0-9.x@~a-z]+\.png|_CodeSignature/(CodeResources)?|data/|data/funcs/|data/funcs/(?:IREO|IRDO|IRBO|IRAO|CPUE|ADAE|APAE|ADAS|APAF|APAS|APAD|ADAD|ADAI|IRAS|CPUS|IREF|IRDF|CPUF|IRBF|IRAF|IRBS|IRES|IRDS|' + regional_codes + r')\.txt)?)?$')
+ok = re.compile(r'^Payload/(Pokemon Fulldex\.app/(Metadata\.appintents/(?:version\.json|extract\.actionsdata|root\.ssu\.yaml|nlu/(?:[0-9a-f]{32}\.version|nlu\.lzfse)?)?|Frameworks/(?:libswift[A-Za-z0-9_]+\.dylib)?|pokemon-ds-wide|Info\.plist|LICENSE\.txt|LICENSE-mGBA\.txt|LICENSE-Noto\.txt|FONT-LICENSES\.txt|AppIcon[0-9.x@~a-z]+\.png|_CodeSignature/(CodeResources)?|ds/|ds/VERSIONS\.txt|data/|data/funcs/|data/funcs/(?:IREO|IRDO|IRBO|IRAO|CPUE|ADAE|APAE|ADAS|APAF|APAS|APAD|ADAD|ADAI|IRAS|CPUS|IREF|IRDF|CPUF|IRBF|IRAF|IRBS|IRES|IRDS|' + regional_codes + r')\.txt)?)?$')
 names = zipfile.ZipFile(sys.argv[1]).namelist()
 bad = [n for n in names if not ok.match(n)]
 if bad: sys.exit('unexpected files in the iOS download: %s' % bad)

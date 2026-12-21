@@ -32,9 +32,35 @@ inline std::string Id(const Launcher::Game& game, const std::string& root)
     return id;
 }
 
-inline std::string CopyUrl(const Launcher::Game& game, const std::string& root)
+enum class Mode { Automatic, Native, Emulator };
+inline constexpr int unsupportedMode = -2;
+
+inline std::string_view Suffix(Mode mode)
 {
-    return "fulldex://play?id=" + Id(game, root);
+    if (mode == Mode::Native) return "&mode=native";
+    if (mode == Mode::Emulator) return "&mode=emulator";
+    return {};
+}
+
+// The only optional parameter is a single trailing mode. The caller still
+// validates the entire remaining key, rejecting duplicates or extra fields.
+inline Mode TakeMode(std::string_view& url)
+{
+    for (Mode mode : {Mode::Native, Mode::Emulator})
+    {
+        auto suffix = Suffix(mode);
+        if (url.size() >= suffix.size() && url.substr(url.size() - suffix.size()) == suffix)
+        {
+            url.remove_suffix(suffix.size());
+            return mode;
+        }
+    }
+    return Mode::Automatic;
+}
+
+inline std::string CopyUrl(const Launcher::Game& game, const std::string& root, Mode mode = Mode::Automatic)
+{
+    return "fulldex://play?id=" + Id(game, root) + std::string(Suffix(mode));
 }
 
 inline bool Playable(const Launcher::Game& game)
@@ -45,9 +71,11 @@ inline bool Playable(const Launcher::Game& game)
 
 // Accept the exact link or a short game code / DS title alias. Never choose by list
 // order when two installed games match the same short link.
-inline int Resolve(std::string_view url, const std::vector<Launcher::Game>& games, const std::string& root)
+inline int Resolve(std::string_view url, const std::vector<Launcher::Game>& games, const std::string& root, Mode* requested = nullptr)
 {
+    if (requested) *requested = Mode::Automatic;
     if (!IsLink(url) || url.size() > maxLength) return -1;
+    const Mode mode = TakeMode(url);
     constexpr std::string_view byId = "//play?id=", byGame = "//play?game=";
     std::string link(url.substr(scheme.size()));
     for (char& c : link) if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
@@ -74,6 +102,8 @@ inline int Resolve(std::string_view url, const std::vector<Launcher::Game>& game
         if (found >= 0) return -1;
         found = (int)i;
     }
+    if (found >= 0 && mode != Mode::Automatic && games[found].platform != Launcher::DS) return unsupportedMode;
+    if (found >= 0 && requested) *requested = mode;
     return found;
 }
 }

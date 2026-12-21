@@ -97,6 +97,17 @@ int main(int argc, char **argv)
             assert([fields[@"container-folder-name"] isEqual:home.lastPathComponent]);
             NSData *nested = [[NSData alloc] initWithBase64EncodedString:fields[@"open-url"] options:0];
             assert(nested && std::string(static_cast<const char*>(nested.bytes),nested.length) == exact);
+            for (auto mode : {IosGameLink::Mode::Native, IosGameLink::Mode::Emulator})
+            {
+                const auto url = IosGameLink::CopyUrl(one, root, mode);
+                const auto guest = IosShortcuts::CopyTarget(url, argv[1], home.UTF8String, app.UTF8String);
+                parts = [NSURLComponents componentsWithString:[NSString stringWithUTF8String:guest.c_str()]];
+                assert(parts.queryItems.count == 3);
+                for (NSURLQueryItem *item in parts.queryItems) fields[item.name] = item.value;
+                nested = [[NSData alloc] initWithBase64EncodedString:fields[@"open-url"] options:0];
+                assert(nested && std::string(static_cast<const char*>(nested.bytes),nested.length) == url);
+                assert(IosShortcuts::CopyTarget(url, nullptr, argv[1], nullptr) == url);
+            }
             assert([fm removeItemAtPath:metadata error:nil]);
             assert(copy(home).empty());
         }
@@ -112,6 +123,14 @@ int main(int argc, char **argv)
             assert(FullDexRequestGame(exact.c_str()));
             session.collect(pending);
             assert(pending == exact);
+            assert(!FullDexRequestGame((exact + "&mode=native&mode=emulator").c_str()));
+            for (auto suffix : {"&mode=native", "&mode=emulator"})
+            {
+                pending.clear();
+                assert(FullDexRequestGame((exact + suffix).c_str()));
+                session.collect(pending);
+                assert(pending == exact + suffix);
+            }
             assert(FullDexRequestGame(exact.c_str())); // racing a manual launch
         }
         assert(!FullDexRequestGame(exact.c_str())); // gameplay

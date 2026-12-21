@@ -25,6 +25,12 @@ int main()
     const int rows = Launcher::PopupCount();
     assert(28*u + 16*u + rows*44*u + (rows-1)*4*u <= 410); // short iPad window
     assert(Launcher::PopupScale(1.f, 700) == 1.f);
+    Launcher::PopupNativeBuilt() = true;
+    assert(Launcher::PopupCount() == 9 && Launcher::PopupItem(4) == 7);
+    assert(Launcher::PopupLabel(hg, Launcher::PopupItem(0)) == "Play (Native)");
+    assert(Launcher::PopupLabel(hg, Launcher::PopupItem(1)) == "Play (Emulator)");
+    assert(Launcher::PopupItem(8) == 6);
+    Launcher::PopupNativeBuilt() = false;
     assert(!IsLink("/Inbox/game.gba"));
     assert(!IsLink("file:///roms/fulldex:"));
     assert(IsLink("FULLDEX:"));
@@ -36,6 +42,14 @@ int main()
     assert(Resolve(CopyUrl(gba, root), games, root) == 2);
     const auto link = CopyUrl(hg, root);
     assert(link.find("Heart") == std::string::npos);
+    Mode mode;
+    assert(Resolve(link, games, root, &mode) == 1 && mode == Mode::Automatic);
+    assert(Resolve(CopyUrl(hg, root, Mode::Native), games, root, &mode) == 1 && mode == Mode::Native);
+    assert(Resolve(link + "&mode=emulator", games, root, &mode) == 1 && mode == Mode::Emulator);
+    assert(Resolve("fulldex://play?game=heartgold&mode=native", games, root, &mode) == 1 && mode == Mode::Native);
+    for (auto bad : {"&mode=", "&mode=other", "&mode=emulator&mode=native", "&mode=native&path=a"})
+        assert(Resolve(link + bad, games, root, &mode) < 0 && mode == Mode::Automatic);
+    assert(Resolve(CopyUrl(gba, root, Mode::Native), games, root, &mode) == unsupportedMode);
     Game hack = hg;
     hack.hack = true;
     hack.rom = root + "/Hacks/Heart Gold #1.nds";
