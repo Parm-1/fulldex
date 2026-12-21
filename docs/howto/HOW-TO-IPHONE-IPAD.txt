@@ -40,8 +40,7 @@ A HOME SCREEN ICON FOR ONE GAME
 
 Use the same FullDex IPA for either setup. No companion app is needed.
 If the game has a native build, Copy Game Link asks how to play. Choose
-Native or Emulator and repeat to make a second shortcut. Automatic tries
-native first and allows emulation if the native build cannot load.
+Native or Emulator and repeat to make a second shortcut.
 
 FullDex inside LiveContainer
   1. Start FullDex in the data container you want. In the game list, open the
@@ -61,14 +60,14 @@ FullDex installed directly on iPad or iPhone
   2. On iOS or iPadOS 16 or later, create a shortcut and add Play Game from
      Pokemon Fulldex. Tap Game to search the library. Select one title or
      choose Ask Each Time for a menu when you run the shortcut.
-  3. Select Mode in Play Game. Choose Native, Emulator or Automatic.
+  3. For DS games, you can set Mode to Native or Emulator.
   4. Run it, then Share > Add to Home Screen.
 
-Native and Emulator are DS-only choices for one launch. For other systems,
-leave Mode on Automatic. Native needs a matching installed build.
-If it is missing or cannot load, FullDex returns to the library. Emulator
-skips the native build. Both use the same game and save. Old links and
-shortcuts keep Automatic. For example, fulldex://play?game=heartgold&mode=emulator
+Leave Mode blank for other systems. With no mode set, links and shortcuts
+try a matching native build first and fall back to emulation. Choosing
+Native returns you to the library if the build is missing or cannot load.
+Emulator skips the native build. Both use the same game and save.
+For example, fulldex://play?game=heartgold&mode=emulator
 starts a unique HeartGold copy in the emulator. Use &mode=native for native.
 
 For a standalone URL shortcut, including on older iOS versions, use Copy

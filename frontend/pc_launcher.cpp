@@ -1943,9 +1943,9 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                         F.drow = 0;
                         F.dTitle = "Copy Game Link";
                         F.dMsg = "Choose how to launch " + Launcher::ShortName(game) + ".";
-                        F.dItems = {"Native", "Emulator", "Automatic", "Cancel"};
+                        F.dItems = {"Native", "Emulator", "Cancel"};
                         F.dPaths = {IosGameLink::CopyUrl(game, fo.roms, LinkMode::Native),
-                                    IosGameLink::CopyUrl(game, fo.roms, LinkMode::Emulator), link, ""};
+                                    IosGameLink::CopyUrl(game, fo.roms, LinkMode::Emulator), ""};
                     }
                     else copyGameLink(link);
                     return;

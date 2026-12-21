@@ -145,7 +145,7 @@ assert mode['isOptional'] and mode['title']['key'] == 'Mode'
 assert mode['valueType']['linkEnumeration']['wrapper']['identifier'] == 'FullDexLaunchMode'
 choices = next(e['cases'] for e in m['enums'] if e['identifier'] == 'FullDexLaunchMode')
 assert {c['identifier']: c['displayRepresentation']['title']['key'] for c in choices} == {
-    'automatic': 'Automatic', 'native': 'Native', 'emulator': 'Emulator',
+    'native': 'Native', 'emulator': 'Emulator',
 }
 summary = a['actionConfiguration']['actionSummary']['wrapper']['summaryString']
 assert summary['parameterIdentifiers'] == ['game', 'mode']
