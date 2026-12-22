@@ -38,6 +38,20 @@ jobs:
           curl -fLsS --retry 3 https://github.com/mamesj/fulldex/releases/download/v1.9.3/pokemon-ds-wide-ios.ipa -o inputs/release.ipa
           python tools/ios/release_art.py inputs/release.ipa inputs/box-art
           SSR_IOS_TARGET=device tools/ios/build_all.sh inputs/tables inputs/box-art "$PWD/docs/fulldex-icon.png"
+          # The public runner has no engine archive. Syntax-check the optional
+          # launcher with the release call signature and the real Apple SDK.
+          python3 - <<'PY3DS'
+          from pathlib import Path
+          import os, shlex, subprocess
+          build = Path('build-ios-device')
+          header = Path(os.environ['RUNNER_TEMP']) / 'omega_ios.h'
+          header.write_text('extern "C" int omega_ios_start(SDL_Window*, const char*, const char*, const char*, const char*);\n')
+          commands = subprocess.check_output(['ninja','-t','commands','ssrecomp'],cwd=build,text=True)
+          cmd, = [shlex.split(line) for line in commands.splitlines() if line.endswith('/frontend/pc_launcher.cpp')]
+          args = cmd[:cmd.index('-MD')] + ['-I'+str(header.parent), '-DSSR_IOS_3DS=1', '-fsyntax-only',cmd[-1]]
+          subprocess.run(args, cwd=build,check=True)
+          subprocess.run(args + ['-DSSR_IOS_3DS_MODES=1'], cwd=build,check=True)
+          PY3DS
           cd build-ios-dist
           shasum -a 256 -c SHA256SUMS.txt
           unzip -q pokemon-ds-wide-ios.ipa
