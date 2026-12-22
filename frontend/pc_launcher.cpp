@@ -65,6 +65,9 @@
 #include "ios_orient.h"
 #include "ios_shortcuts.h"
 #include "ios_native_ntr.h"
+#ifdef SSR_IOS_3DS
+#include "ios_3ds.h"
+#endif
 #include <utility>
 #endif
 #include "mobile_orientation.h"
@@ -653,6 +656,8 @@ std::vector<Launcher::Game> FindGames(const Folders& fo, std::map<std::string, s
     N3ds::AddPc(romDirs, fo.dir, games);
     for (Launcher::Game& g : games)
         if (g.platform == Launcher::N3DS) g.built = N3ds::Prepared(g);
+#elif defined(SSR_IOS_3DS)
+    N3ds::AddIos(romDirs, fo.dir, games);
 #elif defined(__ANDROID__)
     // (Android: with the Omega Ruby kit in the app, its own folder and the ROM folders.)
     if (JavaBool("threeDsAvailable")) N3ds::AddAndroid(romDirs, fo.dir, games);
@@ -864,7 +869,7 @@ static void FillUpdateStatus()
 
 int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool& fullscreen, int winW, int winH
 #ifdef SSR_IOS
-             , IosGameLink::Mode& launchMode, bool nativeFailed
+             , IosGameLink::Mode& launchMode, bool launchFailed
 #endif
              )
 {
@@ -978,7 +983,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
     std::string note;
 #ifdef SSR_IOS
     using LinkMode = IosGameLink::Mode;
-    if (nativeFailed) note = "NATIVE LAUNCH FAILED. CHECK GAME.LOG";
+    if (launchFailed) note = "LAUNCH FAILED. CHECK GAME.LOG";
     LinkMode retryMode = LinkMode::Automatic;
 #endif
     bool noteKeep = false; // (a menu action's message survives the pointer-up that follows it)
@@ -1659,6 +1664,12 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         else note = IosGameLink::IsLink(url) ? "GAME LINK COPIED" : "LIVECONTAINER LINK COPIED";
         noteKeep = true;
     };
+    auto nativeBuilt = [](const Launcher::Game& game) {
+#ifdef SSR_IOS_3DS
+        if (game.platform == Launcher::N3DS) return N3ds::IosBuilt(game);
+#endif
+        return !NativeIos::Lib(game).empty();
+    };
     auto launchSelected = [&](LinkMode mode = LinkMode::Automatic) {
 #else
     auto launchSelected = [&]() {
@@ -1671,6 +1682,19 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         {
             if (N3ds::Busy()) { note = N3ds::Status(); if (note.empty()) note = "ONE GAME IS BEING PREPARED: WAIT FOR IT TO FINISH"; return; }
             if (!N3ds::Prepared(games[selected])) { N3dsPrepRom() = games[selected].rom; N3ds::StartPrepare(fo.dir, games[selected]); note.clear(); return; }
+            result = selected;
+            quit = true;
+            return;
+        }
+#elif defined(SSR_IOS_3DS)
+        if (games[selected].platform == Launcher::N3DS && !games[selected].comingSoon)
+        {
+            if (const char* error = N3ds::IosModeError(games[selected], mode))
+            {
+                note = error;
+                return;
+            }
+            launchMode = mode;
             result = selected;
             quit = true;
             return;
@@ -1883,7 +1907,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     F.banner = 2;
                     F.popup = 0;
 #ifdef SSR_IOS
-                    Launcher::PopupNativeBuilt() = !NativeIos::Lib(games[selected]).empty();
+                    Launcher::PopupNativeBuilt() = nativeBuilt(games[selected]);
 #endif
 #ifdef _WIN32
                     Launcher::Popup3ds() = games[selected].platform == Launcher::N3DS && !games[selected].comingSoon; // (its rows before it is drawn)
@@ -1937,7 +1961,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 {
                     const auto& game = games[selected];
                     const auto link = IosGameLink::CopyUrl(game, fo.roms);
-                    if (game.platform == Launcher::DS && Launcher::PopupNativeBuilt())
+                    if (IosGameLink::SupportsMode(game) && Launcher::PopupNativeBuilt())
                     {
                         F.dialog = 32;
                         F.drow = 0;
@@ -2017,7 +2041,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             {
                 F.popup = 0; // (A on a game: its menu, Play first)
 #ifdef SSR_IOS
-                Launcher::PopupNativeBuilt() = !NativeIos::Lib(games[selected]).empty();
+                Launcher::PopupNativeBuilt() = nativeBuilt(games[selected]);
 #endif
 #ifdef _WIN32
                 Launcher::Popup3ds() = games[selected].platform == Launcher::N3DS && !games[selected].comingSoon; // (its rows before it is drawn)
@@ -3534,7 +3558,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             if (guide || modalMenuOpen() || Launcher::Focus().popup >= 0 || Launcher::Focus().page >= 0)
                 note = "RETURN TO THE GAME LIST AND TRY THE LINK AGAIN";
             else if (target == IosGameLink::unsupportedMode)
-                note = "NATIVE AND EMULATOR MODES ARE FOR DS GAMES ONLY";
+                note = "CHOOSE NATIVE OR EMULATOR FOR DS AND 3DS GAMES ONLY";
             else if (target < 0)
                 note = "GAME LINK NOT FOUND OR AMBIGUOUS: COPY IT AGAIN";
             else
@@ -4870,14 +4894,14 @@ bool Start(int& argc, char**& argv)
     if (const char* st = getenv("SSR_LIST_SETUP")) Launcher::OpenSetup(atoi(st));
     else if (Launcher::ConfigValue(fo.cfg, "setup_done").empty() && std::none_of(games.begin(), games.end(), [](const Launcher::Game& g) { return !g.comingSoon; })) Launcher::OpenSetup(0);
 #ifdef SSR_IOS
-    bool nativeFailed = false;
+    bool launchFailed = false;
 #endif
     for (;;)
     {
 #ifdef SSR_IOS
         auto launchMode = IosGameLink::Mode::Automatic;
         chosen = directGame >= 0 ? directGame : PickGame(fo, games, chosen, fullscreen, winW, winH,
-                                                         launchMode, std::exchange(nativeFailed, false));
+                                                         launchMode, std::exchange(launchFailed, false));
 #else
         chosen = directGame >= 0 ? directGame : PickGame(fo, games, chosen, fullscreen, winW, winH);
 #endif
@@ -4902,8 +4926,8 @@ bool Start(int& argc, char**& argv)
             const std::string error = PrepareLaunch(games[chosen]);
             if (!error.empty()) { fprintf(stderr, "[launcher] %s\n", error.c_str()); directGame = -1; continue; }
         }
-#ifdef SSR_N3DS_PC
-        // Omega Ruby or Alpha Sapphire: its own program plays it (n3ds.h), then the list again.
+#if defined(SSR_N3DS_PC) || defined(SSR_IOS_3DS)
+        // Return to the library after the 3DS engine closes.
         if (games[chosen].platform == Launcher::N3DS)
         {
             const std::string rom = games[chosen].rom;
@@ -4915,7 +4939,13 @@ bool Start(int& argc, char**& argv)
             DiscordPresence::Playing(Launcher::TitleCase(games[chosen].name));
             const auto start = std::chrono::steady_clock::now();
             N3ds::SyncSave(games[chosen], fo.saves + "/" + games[chosen].saveName, true); // (a save brought in since the list was made)
+#ifdef SSR_IOS_3DS
+            MobileOrientation::Game(false);
+            const int status = N3ds::PlayIos(fo.dir, games[chosen], launchMode);
+            if (status == 1 || status < 0) launchFailed = true;
+#else
             N3ds::Play(fo.dir, games[chosen]);
+#endif
             PlayTime::Add(fo.settings, (long long)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - start).count());
             DiscordPresence::InLauncher();
             if (g_direct) return false;
@@ -4949,7 +4979,7 @@ bool Start(int& argc, char**& argv)
         // return to the library even if the framework vanished or dlopen failed.
         if (launchMode == IosGameLink::Mode::Native)
         {
-            nativeFailed = true;
+            launchFailed = true;
             continue;
         }
 #endif

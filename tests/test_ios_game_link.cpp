@@ -50,6 +50,22 @@ int main()
     for (auto bad : {"&mode=", "&mode=other", "&mode=emulator&mode=native", "&mode=native&path=a"})
         assert(Resolve(link + bad, games, root, &mode) < 0 && mode == Mode::Automatic);
     assert(Resolve(CopyUrl(gba, root, Mode::Native), games, root, &mode) == unsupportedMode);
+    Game ruby;
+    ruby.platform = Launcher::N3DS;
+    ruby.known = true;
+    ruby.code = "ECRA";
+    ruby.name = "Omega Ruby";
+    ruby.rom = root + "/Omega Ruby.3ds";
+    const auto catalog = IosShortcuts::Games({ruby}, root);
+    assert(catalog.size() == 1 && catalog.front().second == CopyUrl(ruby, root));
+    for (auto choice : {Mode::Native, Mode::Emulator})
+    {
+        const auto url = CopyUrl(ruby, root, choice);
+        assert(Resolve(url, {ruby}, root, &mode) == 0 && mode == choice);
+        assert(Resolve("fulldex://play?game=ECRA" + std::string(Suffix(choice)), {ruby}, root, &mode) == 0 && mode == choice);
+        assert(Resolve(CopyUrl(gba, root, choice), games, root, &mode) == unsupportedMode);
+    }
+    assert(Resolve(catalog.front().second, {ruby}, root, &mode) == 0 && mode == Mode::Automatic);
     Game hack = hg;
     hack.hack = true;
     hack.rom = root + "/Hacks/Heart Gold #1.nds";
