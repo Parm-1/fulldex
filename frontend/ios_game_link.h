@@ -33,6 +33,10 @@ inline std::string Id(const Launcher::Game& game, const std::string& root)
 }
 
 enum class Mode { Automatic, Native, Emulator };
+inline bool SupportsMode(const Launcher::Game& game)
+{
+    return game.platform == Launcher::DS || game.platform == Launcher::N3DS;
+}
 inline constexpr int unsupportedMode = -2;
 
 inline std::string_view Suffix(Mode mode)
@@ -102,7 +106,7 @@ inline int Resolve(std::string_view url, const std::vector<Launcher::Game>& game
         if (found >= 0) return -1;
         found = (int)i;
     }
-    if (found >= 0 && mode != Mode::Automatic && games[found].platform != Launcher::DS) return unsupportedMode;
+    if (found >= 0 && mode != Mode::Automatic && !SupportsMode(games[found])) return unsupportedMode;
     if (found >= 0 && requested) *requested = mode;
     return found;
 }

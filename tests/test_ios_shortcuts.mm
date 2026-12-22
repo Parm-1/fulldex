@@ -97,9 +97,14 @@ int main(int argc, char **argv)
             assert([fields[@"container-folder-name"] isEqual:home.lastPathComponent]);
             NSData *nested = [[NSData alloc] initWithBase64EncodedString:fields[@"open-url"] options:0];
             assert(nested && std::string(static_cast<const char*>(nested.bytes),nested.length) == exact);
+            auto ruby = one;
+            ruby.rom = root + "/Omega Ruby.3ds";
+            ruby.platform = Launcher::N3DS;
+            ruby.code = "ECRA";
+            for (const auto& game : {one, ruby})
             for (auto mode : {IosGameLink::Mode::Native, IosGameLink::Mode::Emulator})
             {
-                const auto url = IosGameLink::CopyUrl(one, root, mode);
+                const auto url = IosGameLink::CopyUrl(game, root, mode);
                 const auto guest = IosShortcuts::CopyTarget(url, argv[1], home.UTF8String, app.UTF8String);
                 parts = [NSURLComponents componentsWithString:[NSString stringWithUTF8String:guest.c_str()]];
                 assert(parts.queryItems.count == 3);
