@@ -36,6 +36,19 @@ same in-game save. Load emulator save states with the emulator.
 Do not select this IPA to build native Black or White, even if the builder
 offers it. Those games need the separate eidos host.
 
+3DS GAMES
+
+Use an IPA built with the iOS 3DS engine kit. Put your .3ds cartridge dump
+in the FullDex ROM folder and reopen FullDex. The supported games are X,
+Y, Omega Ruby, Alpha Sapphire, Ultra Sun and Ultra Moon.
+
+With the 1.9.3 engine (c91a522), Put On My iPhone can add a native build
+for a title. Native requests that framework. If the framework is missing
+or fails the initial check, FullDex stays in the library. The engine can
+still switch to emulation if it rejects the code later. Emulator skips
+the bundled framework. Both use the same save folder. Custom engine
+overrides can affect selection. Leave Mode blank with other engine versions.
+
 A HOME SCREEN ICON FOR ONE GAME
 
 Use the same FullDex IPA for either setup. No companion app is needed.
@@ -60,15 +73,16 @@ FullDex installed directly on iPad or iPhone
   2. On iOS or iPadOS 16 or later, create a shortcut and add Play Game from
      Pokemon Fulldex. Tap Game to search the library. Select one title or
      choose Ask Each Time for a menu when you run the shortcut.
-  3. For DS games, you can set Mode to Native or Emulator.
+  3. For DS and supported 3DS games, set Mode to Native or Emulator.
   4. Run it, then Share > Add to Home Screen.
 
 Leave Mode blank for other systems. With no mode set, links and shortcuts
-try a matching native build first and fall back to emulation. Choosing
-Native returns you to the library if the build is missing or cannot load.
+use the usual launch behavior. For DS games, choosing Native returns you
+to the library if the build is missing or cannot load.
 Emulator skips the native build. Both use the same game and save.
 For example, fulldex://play?game=heartgold&mode=emulator
-starts a unique HeartGold copy in the emulator. Use &mode=native for native.
+starts a unique HeartGold copy in the emulator. For Omega Ruby, use
+fulldex://play?game=ECRA&mode=emulator. Use &mode=native for native.
 
 For a standalone URL shortcut, including on older iOS versions, use Copy
 Game Link, paste it into Shortcuts' URL action and follow it with Open URLs.
